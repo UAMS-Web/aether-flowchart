@@ -1,12 +1,12 @@
 {
-    "name": "uams-web/statamic-addon-template",
-    "description": "Starting point for UAMS Statamic add-ons. Replace this description when you start an add-on from it.",
+    "name": "uams-web/aether-flowchart",
+    "description": "A Flowchart page builder block that shows a process as numbered steps and a chart, for UAMS Statamic sites.",
     "keywords": [
         "statamic",
         "statamic-addon"
     ],
     "type": "statamic-addon",
-    "homepage": "https://github.com/UAMS-Web/statamic-addon-template",
+    "homepage": "https://github.com/UAMS-Web/aether-flowchart",
     "authors": [
         {
             "name": "UAMS Web Services"
@@ -17,27 +17,27 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/UAMS-Web/statamic-addon-template/issues",
-        "source": "https://github.com/UAMS-Web/statamic-addon-template"
+        "issues": "https://github.com/UAMS-Web/aether-flowchart/issues",
+        "source": "https://github.com/UAMS-Web/aether-flowchart"
     },
     "autoload": {
         "psr-4": {
-            "UAMSWeb\\AddonTemplate\\": "src/"
+            "UAMSWeb\\Aether\\Flowchart\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "UAMSWeb\\AddonTemplate\\Tests\\": "tests/"
+            "UAMSWeb\\Aether\\Flowchart\\Tests\\": "tests/"
         }
     },
     "extra": {
         "statamic": {
-            "name": "Statamic Addon Template",
-            "description": "Replace this description when you start an add-on from the template."
+            "name": "Aether Flowchart",
+            "description": "A Flowchart page builder block that shows a process as numbered steps and a chart."
         },
         "laravel": {
             "providers": [
-                "UAMSWeb\\AddonTemplate\\ServiceProvider"
+                "UAMSWeb\\Aether\\Flowchart\\ServiceProvider"
             ]
         },
         "composer-exit-on-patch-failure": true

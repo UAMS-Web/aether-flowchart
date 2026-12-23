@@ -1,5 +1,5 @@
 {
-    "name": "statamic-addon-template",
+    "name": "aether-flowchart",
     "private": true,
     "type": "module",
     "engines": {
