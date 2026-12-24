@@ -1,0 +1,48 @@
+{
+    "block_heading": "Preparing for a long procedure day at the hospital, and what to bring with you P",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "t1",
+            "title": "Confirm your appointment time with the scheduling office a day before your visit",
+            "details": "Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any reco",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "t2",
+            "title": "Is your procedure covered by Arkansas Medicaid or by another insurance plan Is y",
+            "details": "Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any reco",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Insured through Arkansas Medicaid",
+                    "target": "t3"
+                },
+                {
+                    "label": "Insured another way",
+                    "target": "t4"
+                }
+            ]
+        },
+        {
+            "id": "t3",
+            "title": "Call the Medicaid line to confirm coverage for the procedure and the stay Call t",
+            "details": "Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any reco",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "t4",
+            "title": "Call your insurer to confirm coverage for the procedure and the hospital stay Ca",
+            "details": "Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any records from other doctors. Bring a photo ID, your insurance card, a list of your current medicines and any reco",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ]
+}

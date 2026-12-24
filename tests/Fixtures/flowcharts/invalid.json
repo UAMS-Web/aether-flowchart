@@ -1,0 +1,61 @@
+{
+    "block_heading": "A flowchart with problems",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "v1",
+            "title": "Start here",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "v2",
+            "title": "Choose a path",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "This way",
+                    "target": "v3"
+                },
+                {
+                    "label": "That way",
+                    "target": ""
+                }
+            ]
+        },
+        {
+            "id": "v3",
+            "title": "One choice only",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Only",
+                    "target": "v4"
+                }
+            ]
+        },
+        {
+            "id": "v4",
+            "title": "",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "v5",
+            "title": "Nobody points here",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        }
+    ]
+}

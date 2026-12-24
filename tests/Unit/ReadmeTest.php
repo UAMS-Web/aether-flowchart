@@ -48,12 +48,13 @@ it('states the statamic/cms floor that composer.json requires', function (): voi
     expect(readmeText())->toContain('Statamic '.$floor.' or later');
 });
 
-it('names the license that composer.json declares, once it declares one', function (): void {
-    // Read the declared license, which the template leaves out until UAMS legal decides (uams-statamic#261)
+it('names the license that composer.json declares and links LICENSE', function (): void {
+    // Read the declared license
     $license = readmeComposerManifest()['license'] ?? null;
 
-    // Expect the README to name the license and point at the file, or no license to be declared
-    expect($license === null || str_contains(readmeText(), $license.'. See [`LICENSE`](LICENSE)'))->toBeTrue();
+    // Expect a declared license, and the README's License section to name it and point at the file
+    expect($license)->toBeString()
+        ->and(str_replace("\r\n", "\n", readmeText()))->toContain("## License\n\n".$license.'. See [`LICENSE`](LICENSE).');
 });
 
 it('requires the package by the name composer.json gives it', function (): void {
@@ -82,11 +83,11 @@ it('links the files it points readers to, and they exist', function (): void {
     }
 });
 
-it('passes mutate: false and mutate-ignore: true in the ci.yml call until the add-on has code a mutator changes', function (): void {
+it('leaves the mutation pass on over src in the ci.yml call, now that the add-on has code a mutator changes', function (): void {
     // Read the workflow, so a change to the call there fails here
     $workflow = (string) file_get_contents(dirname(__DIR__, 2).'/.github/workflows/ci.yml');
 
-    // Expect the call to turn the mutation pass off and keep the annotation audit on
-    expect($workflow)->toContain('mutate: false')
-        ->and($workflow)->toContain('mutate-ignore: true');
+    // Expect the call to mutate src and no input line to turn the pass off (the header comment may name it)
+    expect($workflow)->toMatch('/^\s+mutate-paths: src$/m')
+        ->and($workflow)->not->toMatch('/^\s+mutate: false\s*$/m');
 });
