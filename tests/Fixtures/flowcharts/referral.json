@@ -1,0 +1,48 @@
+{
+    "block_heading": "Getting a referral to the Spine Clinic",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "a001",
+            "title": "Talk to your primary care provider",
+            "details": "Ask whether a spine referral is right for you.",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "a002",
+            "title": "Do you have a referral?",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Yes",
+                    "target": "a004"
+                },
+                {
+                    "label": "No",
+                    "target": "a003"
+                }
+            ]
+        },
+        {
+            "id": "a003",
+            "title": "Ask for a referral",
+            "details": "",
+            "type": "next",
+            "next": "a002",
+            "choices": []
+        },
+        {
+            "id": "a004",
+            "title": "Schedule your visit",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ]
+}

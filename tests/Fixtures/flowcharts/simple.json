@@ -1,0 +1,31 @@
+{
+    "block_heading": "Getting a flu shot",
+    "heading_level": 2,
+    "intro": "Flu shots are free for employees.",
+    "steps": [
+        {
+            "id": "k3f9",
+            "title": "Check in at the front desk",
+            "details": "Bring your insurance card.",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "p2m7",
+            "title": "Fill out the screening form",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "x8q1",
+            "title": "Get your shot",
+            "details": "The nurse will call your name.",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ]
+}
