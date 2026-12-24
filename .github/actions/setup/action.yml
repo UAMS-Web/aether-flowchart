@@ -20,8 +20,8 @@ runs:
         php-version: ${{ inputs.php-version }}
         coverage: ${{ inputs.coverage }}
         # Composer checks the lock against the installed extensions, and setup-php does not enable
-        # these three on Windows: league/flysystem-local needs ext-fileinfo, and
-        # phpoffice/phpspreadsheet (through uams-web/aether-page-builder) needs ext-gd and ext-zip.
+        # these three on Windows: league/flysystem-local needs ext-fileinfo, and the spreadsheet
+        # library uams-web/aether-page-builder pulls in needs ext-gd and ext-zip.
         extensions: fileinfo, gd, zip
         tools: composer:v2
 
