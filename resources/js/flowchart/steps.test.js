@@ -120,6 +120,15 @@ describe('removing a step', () => {
         ]);
     });
 
+    it('treats a step that repeats an earlier id as reached by nothing, and clears nothing when it goes', () => {
+        const steps = [next('x', 'First'), decision('d', 'Ask', [['Yes', 'x'], ['No', 'y']]), next('x', 'Repeat', 'end'), next('y', 'Last', 'end')];
+
+        expect(referrers(steps, 0)).toEqual([2]);
+        expect(referrers(steps, 2)).toEqual([]);
+        expect(removeStep(steps, 2)[1].choices[0].target).toBe('x');
+        expect(removeStep(steps, 0)[0].choices[0].target).toBe('');
+    });
+
     it('leaves the list passed in untouched', () => {
         const steps = referral();
         removeStep(steps, 2);

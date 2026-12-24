@@ -4,7 +4,7 @@
  * A port of `Sanitizer` (the parts the checks read) and `Checker` with `Problem::message()`, so
  * the editor names the same problems, in the same order and words, as the save. The block title
  * is a separate field the editor does not hold, so its check is left out here, as the
- * `FlowchartSteps` rule leaves it out. `tests/Fixtures/flowcharts/problems.json` holds the
+ * `FlowchartSteps` rule leaves it out. `tests/Fixtures/parity/problems.json` holds the
  * server's messages for every fixture, and a Pest test and a Vitest test each compare their side
  * with it.
  */

@@ -6,7 +6,8 @@
  * decision has two to four choices. Targets are stored as step ids, so a target follows its step
  * when the step moves, and every menu lists the other steps by current number and title. Removing
  * a step other steps go to asks first. A live notice lists the problems the save would fail with,
- * worked out by `checker.js`, a port of the server's checks. Every button that acts on a step names
+ * worked out by `checker.js`, a port of the server's checks; only its one-line summary is announced,
+ * so typing in a title does not repeat a message on every key. Every button that acts on a step names
  * the step to a screen reader, and focus lands on a nearby control after every move and remove.
  -->
 <template>
@@ -15,14 +16,11 @@
             {{ __('List the steps in order. Each step goes to the step below unless you choose another; a decision offers two to four choices.') }}
         </p>
 
-        <div class="aether-fc-editor__notice" :class="{ 'aether-fc-editor__notice--ok': problems.length === 0 }" role="status" aria-live="polite">
-            <template v-if="problems.length">
-                <p class="aether-fc-editor__notice-title">{{ __('Fix these before saving:') }}</p>
-                <ul>
-                    <li v-for="(problem, index) in problems" :key="index">{{ problem }}</li>
-                </ul>
-            </template>
-            <p v-else>{{ __('No problems found.') }}</p>
+        <div class="aether-fc-editor__notice" :class="{ 'aether-fc-editor__notice--ok': problems.length === 0 }">
+            <p class="aether-fc-editor__notice-title" role="status" aria-live="polite">{{ summary }}</p>
+            <ul v-if="problems.length">
+                <li v-for="(problem, index) in problems" :key="index">{{ problem }}</li>
+            </ul>
         </div>
 
         <ol class="aether-fc-editor__steps">
@@ -36,7 +34,6 @@
                             :id="elementId(index, 'title')"
                             type="text"
                             :value="step.title"
-                            :maxlength="limits.title"
                             :disabled="isReadOnly"
                             :aria-describedby="elementId(index, 'title-help')"
                             @input="setField(index, 'title', $event.target.value)"
@@ -51,7 +48,6 @@
                             :id="elementId(index, 'details')"
                             rows="2"
                             :value="step.details"
-                            :maxlength="limits.details"
                             :disabled="isReadOnly"
                             :aria-describedby="elementId(index, 'details-help')"
                             @input="setField(index, 'details', $event.target.value)"
@@ -84,7 +80,7 @@
                             :aria-describedby="elementId(index, 'next-help')"
                             @change="setField(index, 'next', $event.target.value)"
                         >
-                            <option v-for="option in nextOptions(index)" :key="`n-${option.value}`" :value="option.value">{{ option.label }}</option>
+                            <option v-for="(option, optionIndex) in nextOptions(index)" :key="optionIndex" :value="option.value">{{ option.label }}</option>
                         </select>
                         <p :id="elementId(index, 'next-help')" class="aether-fc-editor__field-help">{{ __('Where the reader goes after this step.') }}</p>
                     </div>
@@ -99,7 +95,6 @@
                                     :id="elementId(index, `choice-${choiceIndex}-label`)"
                                     type="text"
                                     :value="choice.label"
-                                    :maxlength="limits.label"
                                     :disabled="isReadOnly"
                                     :aria-describedby="elementId(index, 'choices-help')"
                                     @input="setChoice(index, choiceIndex, 'label', $event.target.value)"
@@ -115,7 +110,7 @@
                                     :aria-describedby="elementId(index, 'choices-help')"
                                     @change="setChoice(index, choiceIndex, 'target', $event.target.value)"
                                 >
-                                    <option v-for="option in choiceOptions(index, choice.target)" :key="`c-${option.value}`" :value="option.value">{{ option.label }}</option>
+                                    <option v-for="(option, optionIndex) in choiceOptions(index, choice.target)" :key="optionIndex" :value="option.value">{{ option.label }}</option>
                                 </select>
                             </div>
                             <button
@@ -177,7 +172,7 @@
                         </button>
                     </div>
 
-                    <div v-if="pending === step.id && pending !== null" class="aether-fc-editor__confirm" role="group" :aria-labelledby="elementId(index, 'confirm-text')">
+                    <div v-if="pending !== null && pending === stepKey(index)" class="aether-fc-editor__confirm" role="group" :aria-labelledby="elementId(index, 'confirm-text')">
                         <p :id="elementId(index, 'confirm-text')">{{ confirmText(index) }}</p>
                         <button :id="elementId(index, 'confirm')" type="button" class="aether-fc-editor__button aether-fc-editor__button--danger" data-action="confirm-remove" @click="remove(index)">
                             {{ __('Remove') }}<span class="aether-fc-editor__sr-only">{{ spaced(stepRef(index)) }}</span>
@@ -237,7 +232,7 @@ export default {
 
     data() {
         return {
-            // The id of the step whose removal is waiting for a yes, or null
+            // The key of the step whose removal is waiting for a yes, or null
             pending: null,
             // The element to focus once the field's new value has rendered, worked out then
             focusNext: null,
@@ -265,6 +260,33 @@ export default {
             return check(this.steps);
         },
 
+        /** @returns {string} The one line the live region announces: how many problems there are. */
+        summary() {
+            const count = this.problems.length;
+            if (count === 0) {
+                return this.__('No problems found.');
+            }
+
+            return count === 1 ? this.__('Fix this before saving:') : this.__('Fix these :count problems before saving:', { count });
+        },
+
+        /**
+         * What a collapsed page builder set shows for the field: the step count and the first
+         * title, in place of the mixin's raw value.
+         *
+         * @returns {string|undefined}
+         */
+        replicatorPreview() {
+            if (!this.showFieldPreviews) {
+                return undefined;
+            }
+
+            const count = this.steps.length === 1 ? this.__('1 step') : this.__(':count steps', { count: this.steps.length });
+            const first = this.steps[0]?.title.trim() ?? '';
+
+            return first === '' ? count : `${count}: ${first}`;
+        },
+
         /** @returns {object} The limits the fields and buttons stop at, the server's. */
         limits() {
             return { title: MAX_TITLE, details: MAX_DETAILS, label: MAX_LABEL, maxSteps: MAX_STEPS, minChoices: MIN_CHOICES, maxChoices: MAX_CHOICES };
@@ -284,8 +306,9 @@ export default {
         },
 
         /**
-         * A key that stays with a step when it moves: its id, made safe for an element id, or its
-         * position for a step with no id or one that repeats an earlier step's id.
+         * A key that stays with a step when it moves: its id, made safe for an element id (each
+         * character but a letter, digit or hyphen written as `_<code point>_`, so two ids never
+         * share a key), or its position for a step with no id or one that repeats an earlier step's id.
          *
          * @param {number} index
          * @returns {string}
@@ -294,7 +317,7 @@ export default {
             const id = this.steps[index]?.id ?? '';
             const first = this.steps.findIndex((step) => step.id === id);
 
-            return id !== '' && first === index ? `id-${id.replace(/[^A-Za-z0-9_-]/g, (character) => `_${character.codePointAt(0)}_`)}` : `at-${index}`;
+            return id !== '' && first === index ? `id-${id.replace(/[^A-Za-z0-9-]/g, (character) => `_${character.codePointAt(0)}_`)}` : `at-${index}`;
         },
 
         /** @returns {string} The step's heading: "Step 3: Ask for a referral". */
@@ -320,9 +343,16 @@ export default {
             return ` ${words}`;
         },
 
-        /** @returns {string} A character count, such as "12 of 80 characters". */
+        /**
+         * A character count, such as "12 of 80 characters", counted as the page counts them. Past
+         * the limit it says the page shows only the first ones, as the save warns.
+         *
+         * @returns {string}
+         */
         count(value, max) {
-            return this.__(':count of :max characters', { count: Array.from(value).length, max });
+            const count = Array.from(value).length;
+
+            return count > max ? this.__(':count of :max characters: the page shows the first :max', { count, max }) : this.__(':count of :max characters', { count, max });
         },
 
         nextOptions(index) {
@@ -387,7 +417,7 @@ export default {
                 return;
             }
 
-            this.pending = this.steps[index].id;
+            this.pending = this.stepKey(index);
             this.focusAfterRender(() => this.elementId(index, 'confirm'));
         },
 
@@ -396,7 +426,9 @@ export default {
             const positions = referrers(this.steps, index).map((position) => this.__('step :number', { number: position }));
             const list = positions.length > 1 ? `${positions.slice(0, -1).join(', ')} ${this.__('and')} ${positions.at(-1)}` : positions[0];
 
-            return this.__(':list goes to this step. Remove it anyway? Those targets will be cleared, and the problems listed above.', { list: list.charAt(0).toUpperCase() + list.slice(1) });
+            const sentence = positions.length > 1 ? ':list go to this step. Remove it anyway? Each will be listed above as a problem to fix.' : ':list goes to this step. Remove it anyway? It will be listed above as a problem to fix.';
+
+            return this.__(sentence, { list: list.charAt(0).toUpperCase() + list.slice(1) });
         },
 
         cancelRemove(index) {

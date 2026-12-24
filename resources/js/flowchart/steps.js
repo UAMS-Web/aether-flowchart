@@ -3,8 +3,9 @@
  *
  * Each returns a new list and leaves the one passed in untouched. A step is `id`, `title`,
  * `details`, `type`, `next` and `choices` (each `label` and `target`), the shape the
- * `aether_flowchart` fieldtype stores. Targets name a step by its id, so moving a step never
- * changes where anything goes.
+ * `aether_flowchart` fieldtype stores. A target that names a step names it by its id, so it
+ * follows the step when the step moves; an empty `next`, "the step below", goes to whichever step
+ * is below.
  */
 import { END, MAX_CHOICES, MAX_STEPS, MIN_CHOICES, text } from './checker.js';
 
@@ -113,8 +114,23 @@ export function moveStep(steps, index, offset) {
 }
 
 /**
+ * Whether a step is the one its id names: it has an id and no earlier step has the same one, so
+ * it is the step the checks resolve a target to.
+ *
+ * @param {ReturnType<typeof normalize>} steps
+ * @param {number} index
+ * @returns {boolean}
+ */
+function holdsId(steps, index) {
+    const id = steps[index].id;
+
+    return id !== '' && steps.findIndex((step) => step.id === id) === index;
+}
+
+/**
  * The positions, counting from 1, of the other steps that go to a step: a next step's target or a
- * decision's choice.
+ * decision's choice. None for a step that repeats an earlier step's id, since targets reach that
+ * earlier step.
  *
  * @param {ReturnType<typeof normalize>} steps
  * @param {number} index
@@ -122,7 +138,7 @@ export function moveStep(steps, index, offset) {
  */
 export function referrers(steps, index) {
     const id = steps[index].id;
-    if (id === '') {
+    if (!holdsId(steps, index)) {
         return [];
     }
 
@@ -146,14 +162,15 @@ function pointsTo(step, id) {
  * The list without a step. A choice that went to it loses its target, so the checks ask for a
  * new one. A next step that went to it keeps the removed id rather than an empty target, which
  * would quietly send it to the step below: the checks then name it as going to a step that is
- * not in the flowchart.
+ * not in the flowchart. Removing a step that repeats an earlier step's id clears nothing, since
+ * the targets that name the id go to the earlier step.
  *
  * @param {ReturnType<typeof normalize>} steps
  * @param {number} index
  * @returns {ReturnType<typeof normalize>}
  */
 export function removeStep(steps, index) {
-    const id = steps[index].id;
+    const id = holdsId(steps, index) ? steps[index].id : '';
 
     return steps
         .filter((step, at) => at !== index)

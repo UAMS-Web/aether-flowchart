@@ -34,6 +34,7 @@ function mountField(steps, options = {}) {
                 handle: 'steps',
                 value: this.value,
                 readOnly: options.readOnly ?? false,
+                showFieldPreviews: options.showFieldPreviews ?? false,
                 meta: {},
                 config: {},
                 'onUpdate:value': (value) => {
@@ -75,8 +76,11 @@ async function press(action) {
     await nextTick();
 }
 
-/** The notice's problems, or the all-clear line. */
-const notice = () => wrapper.get('[role="status"]').findAll('li').map((item) => item.text());
+/** The problems the notice lists. */
+const notice = () => wrapper.get('.aether-fc-editor__notice').findAll('li').map((item) => item.text());
+
+/** The one line the live region announces. */
+const announced = () => wrapper.get('[role="status"]').text();
 
 /** What a screen reader reads for the focused element. */
 const focused = () => document.activeElement;
@@ -94,11 +98,26 @@ describe('the component and the real mixin', () => {
         'fieldActions', 'internalFieldActions', 'fieldActionBinding',
     ];
 
-    it('defines no member the real mixin defines', () => {
+    it('defines no member the real mixin defines, except the preview it replaces on purpose', () => {
         const own = [...Object.keys(FlowchartFieldtype.methods), ...Object.keys(FlowchartFieldtype.computed), ...Object.keys(FlowchartFieldtype.data())];
 
-        expect(own.filter((member) => mixinMembers.includes(member))).toEqual([]);
+        expect(own.filter((member) => mixinMembers.includes(member))).toEqual(['replicatorPreview']);
         expect(own).toContain('elementId');
+    });
+
+    it('shows a collapsed block the step count and first title, not the raw steps', () => {
+        mountField(referral.steps, { showFieldPreviews: true });
+        const field = wrapper.findComponent(FlowchartFieldtype);
+
+        expect(field.vm.replicatorPreview).toBe(`${referral.steps.length} steps: Talk to your primary care provider`);
+        wrapper.unmount();
+
+        mountField([{ id: 'a', title: ' ' }], { showFieldPreviews: true });
+        expect(wrapper.findComponent(FlowchartFieldtype).vm.replicatorPreview).toBe('1 step');
+        wrapper.unmount();
+
+        mountField(referral.steps);
+        expect(wrapper.findComponent(FlowchartFieldtype).vm.replicatorPreview).toBeUndefined();
     });
 });
 
@@ -116,11 +135,22 @@ describe('labels and names', () => {
         }
     });
 
-    it('gives the ids of every field on the page a unique value', () => {
-        mountField(referral.steps);
+    it('gives the ids of every field on the page a unique value, with two flowcharts on it', () => {
+        const Page = { render: () => [h(FlowchartFieldtype, { handle: 'one', value: referral.steps }), h(FlowchartFieldtype, { handle: 'two', value: referral.steps })] };
+        wrapper = mount(Page, { attachTo: document.body, global: { config: { globalProperties: { __: translate } } } });
+
+        const ids = wrapper.findAll('[id]').map((element) => element.attributes('id'));
+        expect(ids.length).toBeGreaterThan(40);
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('keeps the ids of steps whose ids differ only in escaping apart', () => {
+        mountField([{ id: 'a b', title: 'One' }, { id: 'a_32_b', title: 'Two' }, { id: 'end', title: 'Three' }]);
 
         const ids = wrapper.findAll('[id]').map((element) => element.attributes('id'));
         expect(new Set(ids).size).toBe(ids.length);
+        expect(control(1, 'Title').element.value).toBe('One');
+        expect(control(2, 'Title').element.value).toBe('Two');
     });
 
     it('names the step in every add, remove and move button', () => {
@@ -171,15 +201,22 @@ describe('editing', () => {
         expect(card(1).findAll('label').some((label) => label.text() === 'Then go to')).toBe(false);
     });
 
-    it('counts the characters of each text field against its limit', async () => {
+    it('counts the characters of each text field against its limit, as the page counts them', async () => {
         mountField(referral.steps);
 
         await control(1, 'Title').setValue('a𝒜');
-
-        expect(control(1, 'Title').attributes('maxlength')).toBe('80');
-        expect(control(1, 'Details (optional)').attributes('maxlength')).toBe('300');
-        expect(control(2, 'Choice 1 label').attributes('maxlength')).toBe('40');
         expect(card(1).get('[data-count="title-1"]').text()).toBe('2 of 80 characters');
+
+        // No maxlength, which counts 𝒜 as two: the count says what the page keeps instead
+        await control(1, 'Title').setValue('𝒜'.repeat(81));
+        expect(control(1, 'Title').attributes('maxlength')).toBeUndefined();
+        expect(stored()[0].title).toBe('𝒜'.repeat(81));
+        expect(card(1).get('[data-count="title-1"]').text()).toBe('81 of 80 characters: the page shows the first 80');
+
+        await control(1, 'Details (optional)').setValue('x'.repeat(300));
+        expect(card(1).get('[data-count="details-1"]').text()).toBe('300 of 300 characters');
+        await control(2, 'Choice 1 label').setValue('y'.repeat(41));
+        expect(card(2).get('[data-count="label-2-1"]').text()).toBe('41 of 40 characters: the page shows the first 40');
     });
 
     it('disables every control when the field is read only', () => {
@@ -227,6 +264,46 @@ describe('a keyboard-only pass', () => {
         expect(stored()[1].choices[1].target).toBe('');
         expect(notice()).toContain("Choice 2 of step 2, 'Do you have a referral?', does not go to a step. Choose one.");
         expect(focused()).toBe(control(3, 'Title').element);
+    });
+
+    it('names every step that goes to a step before removing it, in the plural', async () => {
+        mountField([
+            { id: 'a', title: 'Start', next: 'c' },
+            { id: 'b', title: 'Ask', type: 'decision', choices: [{ label: 'Yes', target: 'c' }, { label: 'No', target: 'a' }] },
+            { id: 'c', title: 'Finish', next: 'end' },
+        ]);
+
+        await press('remove-3');
+        expect(wrapper.findAll('[role="group"]')).toHaveLength(1);
+        expect(card(3).get('[role="group"]').text()).toContain('Step 1 and step 2 go to this step. Remove it anyway? Each will be listed above as a problem to fix.');
+
+        // Yes: the choice loses its target, the next step keeps the removed id, and both are listed
+        await press('confirm-remove');
+        expect(stored()[0].next).toBe('c');
+        expect(stored()[1].choices[0].target).toBe('');
+        expect(notice().slice(0, 2)).toEqual([
+            "Step 1, 'Start', goes to a step that is not in this flowchart. Choose another.",
+            "Choice 1 of step 2, 'Ask', does not go to a step. Choose one.",
+        ]);
+    });
+
+    it('removes a step that repeats an earlier id at once, leaving the targets of the earlier one', async () => {
+        mountField([
+            { id: 'x', title: 'First', next: '' },
+            { id: 'd', title: 'Ask', type: 'decision', choices: [{ label: 'Yes', target: 'x' }, { label: 'No', target: 'y' }] },
+            { id: 'x', title: 'Repeat', next: 'end' },
+            { id: 'y', title: 'Last', next: 'end' },
+        ]);
+
+        await press('remove-3');
+        expect(wrapper.find('[role="group"]').exists()).toBe(false);
+        expect(stored().map((step) => step.title)).toEqual(['First', 'Ask', 'Last']);
+        expect(stored()[1].choices[0].target).toBe('x');
+
+        // Removing the first holder of the id asks on that card only
+        await press('remove-1');
+        expect(wrapper.findAll('[role="group"]')).toHaveLength(1);
+        expect(card(1).find('[role="group"]').exists()).toBe(true);
     });
 
     it('keeps a step when the question is answered no, with focus back on its remove button', async () => {
@@ -303,16 +380,24 @@ describe('the live notice', () => {
         mountField(invalid.steps);
 
         expect(notice()).toEqual(expected['flowcharts/invalid.json']);
+        expect(announced()).toBe(`Fix these ${expected['flowcharts/invalid.json'].length} problems before saving:`);
+        expect(wrapper.get('[role="status"]').findAll('li')).toHaveLength(0);
+
+        // Typing in a title changes a listed message, but not the announced line
+        await control(5, 'Title').setValue('Nobody points here at all');
+        expect(notice().some((problem) => problem.includes('Nobody points here at all'))).toBe(true);
+        expect(announced()).toBe(`Fix these ${expected['flowcharts/invalid.json'].length} problems before saving:`);
 
         await control(2, 'Choice 2 goes to').setValue('v5');
         expect(notice()).toEqual(["Step 3, 'One choice only', is a decision with fewer than two choices. Add a choice, or make it a step.", 'Step 4 has no title. Add one.']);
 
         await control(3, 'Type').setValue('next');
         expect(notice()).toEqual(['Step 4 has no title. Add one.']);
+        expect(announced()).toBe('Fix this before saving:');
 
         await control(4, 'Title').setValue('Finish');
         expect(notice()).toEqual([]);
-        expect(wrapper.get('[role="status"]').text()).toBe('No problems found.');
+        expect(announced()).toBe('No problems found.');
     });
 
     it('asks for a step when there is none', () => {
