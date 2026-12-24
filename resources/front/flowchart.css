@@ -1,0 +1,101 @@
+/*
+ * The Flowchart block's text version, on the public site.
+ *
+ * Ported from the block stylesheet of UAMS-Web/uamswp-flowchart, without its
+ * chart rules. The colors are the UAMS brand palette that plugin's
+ * docs/SPEC.md (section 5) checked: Base Gray #212121 for text, #5D5B5C for
+ * details and Cardinal #9D2235 for links. Contrast on white and on the theme
+ * gray #FAF8F9: #212121 16.1:1 and 15.2:1, #5D5B5C 6.7:1 and 6.4:1, #9D2235
+ * 7.7:1 and 7.3:1. Fonts are inherited from the theme.
+ *
+ * The block is a page builder module: the theme's `uams-module`, `alignfull`
+ * and `bg-*` classes supply its padding, spacing and background, so this file
+ * styles only what is inside it. Every selector starts at `.aether-fc`.
+ */
+.aether-fc {
+	--aether-fc-cardinal: #9d2235;
+	--aether-fc-text: #212121;
+	--aether-fc-muted: #5d5b5c;
+	--aether-fc-focus: #1a365c;
+	color: var(--aether-fc-text);
+}
+
+/*
+ * Fallback backgrounds with no specificity, so the theme's rules win wherever
+ * the theme is active.
+ */
+:where(.aether-fc.bg-white) {
+	background-color: #fff;
+}
+
+:where(.aether-fc.bg-gray) {
+	background-color: #faf8f9;
+}
+
+/*
+ * The content stops at the theme's wide or content size, 1020px and 630px on
+ * the UAMS theme; the background runs full width.
+ */
+.aether-fc .aether-fc__inner {
+	max-width: 1020px;
+	margin-right: auto;
+	margin-left: auto;
+	/* Step text is typed by editors, and one long word must not push the page sideways. */
+	overflow-wrap: anywhere;
+}
+
+.aether-fc.aether-fc--content .aether-fc__inner {
+	max-width: 630px;
+}
+
+.aether-fc :focus-visible {
+	outline: 3px solid var(--aether-fc-focus);
+	outline-offset: 2px;
+}
+
+.aether-fc a {
+	color: var(--aether-fc-cardinal);
+	text-decoration: underline;
+}
+
+.aether-fc .aether-fc__intro {
+	max-width: 70ch;
+}
+
+/* The steps. The number a reader hears is the number "go to step 4" uses. */
+.aether-fc .aether-fc__steps {
+	margin: 0;
+	padding-left: 2rem;
+	list-style: decimal;
+}
+
+.aether-fc .aether-fc__steps > li {
+	margin: 0 0 1rem;
+	padding-left: 0.25rem;
+}
+
+.aether-fc .aether-fc__steps > li::marker {
+	font-weight: 700;
+}
+
+.aether-fc .aether-fc__steps p {
+	margin: 0 0 0.25rem;
+}
+
+.aether-fc .aether-fc__step-title {
+	font-weight: 700;
+}
+
+.aether-fc .aether-fc__details {
+	color: var(--aether-fc-muted);
+}
+
+.aether-fc .aether-fc__choices {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+	list-style: disc;
+}
+
+.aether-fc .aether-fc__choices > li {
+	margin: 0 0 0.25rem;
+}
