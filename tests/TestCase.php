@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Flowchart\Tests;
 use Illuminate\Foundation\Application;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Flowchart\ServiceProvider;
+use UAMSWeb\Aether\PageBuilder\ServiceProvider as PageBuilderServiceProvider;
 
 /**
  * Base class for the Integration suite: boots a minimal Statamic through
@@ -22,7 +23,10 @@ abstract class TestCase extends AddonTestCase
     protected string $addonServiceProvider = ServiceProvider::class;
 
     /**
-     * Give each parallel worker its own add-on manifest.
+     * Boot the page builder add-on ahead of this one, as a host does, so its block
+     * registry is bound when this add-on registers its block.
+     *
+     * This method also gives each parallel worker its own add-on manifest.
      *
      * Testbench's workers share one application skeleton, and Testbench gives each
      * its own `services.php` and `packages.php` but not Statamic's `addons.php`.
@@ -44,7 +48,12 @@ abstract class TestCase extends AddonTestCase
             $_SERVER['STATAMIC_ADDONS_CACHE'] = $manifest;
         }
 
-        return parent::getPackageProviders($app);
+        // Put the page builder provider directly before this add-on's
+        $providers = parent::getPackageProviders($app);
+        $at = array_search($this->addonServiceProvider, $providers, true);
+        array_splice($providers, $at === false ? \count($providers) : $at, 0, [PageBuilderServiceProvider::class]);
+
+        return $providers;
     }
 
     /**

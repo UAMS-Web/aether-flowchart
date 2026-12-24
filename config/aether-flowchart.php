@@ -14,17 +14,14 @@ declare(strict_types=1);
 |
 |     php artisan vendor:publish --tag=aether-flowchart-config
 |
-| Rename this file to `config/<handle>.php` when the package is renamed. Delete
-| it, and the config test in `tests/Integration/ServiceProviderTest.php`, if the
-| add-on has no settings.
+| The add-on has no settings yet, so the array is empty. Give each setting
+| added later a comment saying what it does and which values it takes, and a
+| default that is safe to leave unset.
 |
-| Give every setting a comment saying what it does and which values it takes,
-| and a default that is safe to leave unset.
+| Turning the Flowchart block off is not a setting here: list its handle,
+| `uamsweb_block_flowchart`, in the page builder's own
+| `aether-page-builder.blocks.disabled` config.
 |
 */
 
-return [
-
-    // 'some_key' => 'default',
-
-];
+return [];

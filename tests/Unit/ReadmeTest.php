@@ -82,11 +82,11 @@ it('links the files it points readers to, and they exist', function (): void {
     }
 });
 
-it('passes mutate: false and mutate-ignore: true in the ci.yml call until the add-on has code a mutator changes', function (): void {
+it('leaves the mutation pass on over src in the ci.yml call, now that the add-on has code a mutator changes', function (): void {
     // Read the workflow, so a change to the call there fails here
     $workflow = (string) file_get_contents(dirname(__DIR__, 2).'/.github/workflows/ci.yml');
 
-    // Expect the call to turn the mutation pass off and keep the annotation audit on
-    expect($workflow)->toContain('mutate: false')
-        ->and($workflow)->toContain('mutate-ignore: true');
+    // Expect the call to mutate src and no input line to turn the pass off (the header comment may name it)
+    expect($workflow)->toMatch('/^\s+mutate-paths: src$/m')
+        ->and($workflow)->not->toMatch('/^\s+mutate: false\s*$/m');
 });

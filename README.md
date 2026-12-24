@@ -2,12 +2,13 @@
 
 A Statamic add-on for a Flowchart page builder block that shows a process as numbered steps and a chart.
 
-The add-on holds no features yet. The block, its fieldtype, the Control Panel editor and the rendering are filed as this repository's issues, starting with [`UAMS-Web/aether-flowchart#4`](https://github.com/UAMS-Web/aether-flowchart/issues/4).
+The add-on registers the Flowchart block (handle `uamsweb_block_flowchart`) in the page builder's Interactive group. The block holds only its heading and prints nothing yet: the steps, the fieldtype, the text version and the chart are filed as this repository's issues.
 
 ## Requirements
 
 - PHP 8.4 or later
 - Statamic 6.43.2 or later
+- [`uams-web/aether-page-builder`](https://github.com/UAMS-Web/aether-page-builder) 0.9 or later, which Composer installs with the add-on
 
 ## Installation
 
@@ -20,6 +21,8 @@ Statamic discovers the service provider through `extra.laravel.providers` in `co
 ```bash
 php artisan vendor:publish --tag=aether-flowchart-config
 ```
+
+To leave the block out of the page builder's picker, list `uamsweb_block_flowchart` in the page builder's `aether-page-builder.blocks.disabled` config.
 
 ## Development
 

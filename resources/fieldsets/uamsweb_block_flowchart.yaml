@@ -1,0 +1,9 @@
+title: 'UAMSWeb Block, Flowchart'
+fields:
+  -
+    handle: block_heading
+    field: aether-page-builder::uamsweb_common_block.block_heading
+    config:
+      display: 'Block Heading'
+      validate:
+        - required
