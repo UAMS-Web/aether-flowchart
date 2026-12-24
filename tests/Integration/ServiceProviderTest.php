@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 use Statamic\Facades\Addon;
 use Statamic\Facades\Antlers;
-use Statamic\Facades\Fieldset;
-use Symfony\Component\Yaml\Yaml;
+use Statamic\Fields\Field;
 use UAMSWeb\Aether\Flowchart\ServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 
@@ -76,17 +75,50 @@ it('offers the block in the picker when the config leaves it on', function (): v
     expect(array_keys($groups['interactive']['sets']))->toContain('uamsweb_block_flowchart');
 });
 
-it('serves the block fieldset with only the required block heading from the page builder', function (): void {
-    // Find the fieldset by its namespaced handle and read its source
-    $fieldset = Fieldset::find('aether-flowchart::uamsweb_block_flowchart');
-    /** @var array{fields: list<array{handle: string, field: string, config: array{validate: list<string>}}>} $source */
-    $source = Yaml::parseFile(\dirname(__DIR__, 2).'/resources/fieldsets/uamsweb_block_flowchart.yaml');
+it('serves the block fieldset with the heading, the steps and the display settings', function (): void {
+    // Read the fieldset's fields as Statamic resolves them
+    $types = [];
+    foreach (flowchartBlockFields()->all() as $handle => $field) {
+        $types[$handle] = $field instanceof Field ? $field->type() : null;
+    }
 
-    // Expect it to resolve, with the one heading field imported from the page builder and required
-    expect($fieldset)->not->toBeNull()
-        ->and(array_column($source['fields'], 'handle'))->toBe(['block_heading'])
-        ->and($source['fields'][0]['field'])->toBe('aether-page-builder::uamsweb_common_block.block_heading')
-        ->and($source['fields'][0]['config']['validate'])->toBe(['required']);
+    // Expect each field by the handle stored data depends on, with its type
+    expect($types)->toBe([
+        'block_heading' => 'text',
+        'heading_level' => 'select',
+        'intro' => 'textarea',
+        'steps' => 'aether_flowchart',
+        'background_color' => 'select',
+        'content_width' => 'select',
+    ]);
+});
+
+it('requires the heading and the steps, and limits the intro to 300 characters', function (): void {
+    // Read a field's own validation rules
+    $rules = static function (string $handle): mixed {
+        $rules = flowchartBlockField($handle)->rules();
+
+        return is_array($rules) ? $rules[$handle] ?? null : null;
+    };
+
+    // Expect the heading and the steps required, and the intro optional with its limit
+    expect($rules('block_heading'))->toContain('required')
+        ->and($rules('steps'))->toContain('required')
+        ->and($rules('intro'))->toBe(['max:300', 'nullable'])
+        ->and(flowchartBlockField('intro')->get('character_limit'))->toBe(300);
+});
+
+it('offers heading levels 2 to 5 defaulting to 2, the simple background colors, and two widths defaulting to wide', function (): void {
+    // Read a select field's option keys
+    $options = static fn (string $handle): array => array_column((array) flowchartBlockField($handle)->get('options'), 'key');
+
+    // Expect the levels and widths this block offers, and the page builder's simple background colors
+    expect($options('heading_level'))->toBe(['2', '3', '4', '5'])
+        ->and(flowchartBlockField('heading_level')->defaultValue())->toBe('2')
+        ->and($options('background_color'))->toBe(['bg-auto', 'bg-white', 'bg-gray'])
+        ->and(flowchartBlockField('background_color')->defaultValue())->toBe('bg-auto')
+        ->and($options('content_width'))->toBe(['wide', 'content'])
+        ->and(flowchartBlockField('content_width')->defaultValue())->toBe('wide');
 });
 
 it('serves the block view under the name the page builder calls, printing nothing yet', function (): void {

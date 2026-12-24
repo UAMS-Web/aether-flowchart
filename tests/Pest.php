@@ -11,6 +11,9 @@
 
 declare(strict_types=1);
 
+use Statamic\Facades\Fieldset;
+use Statamic\Fields\Field;
+use Statamic\Fields\Fields;
 use UAMSWeb\Aether\Flowchart\Tests\TestCase;
 
 pest()->extend(TestCase::class)->in('Integration');
@@ -25,4 +28,36 @@ function flowchartFixture(string $name): array
 {
     /** @var array<string, mixed> */
     return json_decode((string) file_get_contents(__DIR__.'/Fixtures/flowcharts/'.$name.'.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/**
+ * The Flowchart block fieldset's fields, as Statamic resolves them. Integration tests only.
+ *
+ * @return Fields The fields.
+ */
+function flowchartBlockFields(): Fields
+{
+    // Find the fieldset by its namespaced handle
+    $fieldset = Fieldset::find('aether-flowchart::uamsweb_block_flowchart');
+    if (! $fieldset instanceof Statamic\Fields\Fieldset) {
+        throw new RuntimeException('The Flowchart block fieldset did not resolve.');
+    }
+
+    return $fieldset->fields();
+}
+
+/**
+ * One field of the Flowchart block fieldset. Integration tests only.
+ *
+ * @param  string  $handle  The field's handle.
+ * @return Field The field.
+ */
+function flowchartBlockField(string $handle): Field
+{
+    $field = flowchartBlockFields()->get($handle);
+    if (! $field instanceof Field) {
+        throw new RuntimeException("The Flowchart block fieldset has no {$handle} field.");
+    }
+
+    return $field;
 }

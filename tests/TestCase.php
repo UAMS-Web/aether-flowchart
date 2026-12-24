@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Flowchart\Tests;
 
 use Illuminate\Foundation\Application;
+use Statamic\Facades\Fieldset;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Flowchart\ServiceProvider;
 use UAMSWeb\Aether\PageBuilder\ServiceProvider as PageBuilderServiceProvider;
+use UAMSWeb\Aether\Shared\ServiceProvider as SharedServiceProvider;
 
 /**
  * Base class for the Integration suite: boots a minimal Statamic through
@@ -21,6 +23,23 @@ abstract class TestCase extends AddonTestCase
      * @var string Class name of this add-on's service provider.
      */
     protected string $addonServiceProvider = ServiceProvider::class;
+
+    /**
+     * Boot, then serve the page builder's and the shared add-on's fieldsets under their namespaces.
+     *
+     * Statamic's test case lists only this add-on in its manifest, so neither
+     * provider registers its fieldsets. The block fieldset imports its heading and
+     * background color from the page builder's, which import from the shared
+     * add-on's. A host lists all three.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        // Boot first, then point each namespace at its add-on's fieldsets
+        parent::setUp();
+        Fieldset::addNamespace('aether-shared', \dirname((string) new \ReflectionClass(SharedServiceProvider::class)->getFileName(), 2).'/resources/fieldsets');
+        Fieldset::addNamespace('aether-page-builder', \dirname((string) new \ReflectionClass(PageBuilderServiceProvider::class)->getFileName(), 2).'/resources/fieldsets');
+    }
 
     /**
      * Boot the page builder add-on ahead of this one, as a host does, so its block
