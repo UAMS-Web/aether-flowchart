@@ -1,19 +1,52 @@
 One entry per symptom, as you meet it: the message or behavior, its cause, and the fix.
 
-- [A symptom as the reader meets it](#a-symptom-as-the-reader-meets-it)
+- [The save is refused with a message about a step](#the-save-is-refused-with-a-message-about-a-step)
+- [The page shows nothing where the block is](#the-page-shows-nothing-where-the-block-is)
+- [Adding the block shows "Something went wrong"](#adding-the-block-shows-something-went-wrong)
+- [The steps show without the block's styles](#the-steps-show-without-the-blocks-styles)
 - [Fixed](#fixed)
 
-## A symptom as the reader meets it
+## The save is refused with a message about a step
 
-The page does <what the reader sees>, and the log holds:
+The save fails, and the **Steps** field shows one or more messages such as:
 
 ```text
-local.ERROR: <the exact message>
+Choice 2 of step 2, 'Do you have a referral?', does not go to a step. Choose one.
+Step 5, 'Call the clinic', cannot be reached from step 1. Point a choice or a next step to it, or remove it.
+No path from step 1 ends. Make at least one step the last step.
 ```
 
-**Cause:** <why it happens.>
+**Cause:** a check failed: a step has no title, a choice has no label or goes nowhere, a step goes to a step that is not in the flowchart (removing a step other steps went to does this), a decision has fewer than two choices, a step cannot be reached from step 1, or no path ends. The notice above the steps lists the same messages before you save.
 
-**Fix:** <what to change.>
+**Fix:** do what each message says, until the notice reads **No problems found.**, then save. [Reference](Reference.md#checks) lists every check.
+
+## The page shows nothing where the block is
+
+The other blocks print, and the Flowchart block prints nothing.
+
+**Cause:** the block has no steps, or its stored steps fail a check, as steps saved outside the Control Panel (imported, or written by hand) can.
+
+**Fix:** edit the page in the Control Panel: the notice above the steps names each problem. Fix them and save.
+
+## Adding the block shows "Something went wrong"
+
+Choosing **Flowchart** in the page builder's set picker shows "Something went wrong", and no block is added. The log holds:
+
+```text
+local.ERROR: Statamic\Http\Controllers\CP\Fieldtypes\ReplicatorSetController::flattenSets(): Argument #1 ($sets) must be of type array, null given
+```
+
+**Cause:** a page builder defect that affects every block a page builder field offers through its registry, not only this one; it is `UAMS-Web/aether-page-builder#176`.
+
+**Fix:** follow that issue for the page builder release that fixes it. A Flowchart block already on a page edits and saves as usual.
+
+## The steps show without the block's styles
+
+The steps print as a plain numbered list, and the browser cannot load `/vendor/aether-flowchart/css/flowchart.css`.
+
+**Cause:** the block's stylesheet was not copied to the host, or an upgrade left an older copy.
+
+**Fix:** run `php artisan vendor:publish --tag=aether-flowchart --force` on the host.
 
 ## Fixed
 
