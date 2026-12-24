@@ -136,6 +136,21 @@ it('draws a new id again while it is one another step uses', function (): void {
     expect($ids)->toBe(['step-00000001', 'step-00000002', 'step-00000003']);
 });
 
+it('gives a stored step without an id a new one for the editor, keeping the others', function (): void {
+    // Read the referral steps for the editor with the third step's id removed, then save what the editor read
+    /** @var list<array<string, mixed>> $steps */
+    $steps = flowchartFixture('referral')['steps'];
+    $steps[2]['id'] = '';
+    $read = flowchartFieldtype()->preProcess($steps);
+    $ids = array_column($read, 'id');
+
+    // Expect the other ids unchanged, a new unique id on the third step, and the save to keep it
+    expect([...array_slice($ids, 0, 2), $ids[3]])->toBe([$steps[0]['id'], $steps[1]['id'], $steps[3]['id']])
+        ->and($ids[2])->toMatch('/\Astep-[0-9a-f]{8}\z/')
+        ->and(array_unique($ids))->toHaveCount(4)
+        ->and(flowchartFieldtype()->process($read))->toBe($read);
+});
+
 it('stores a step or choice missing a field with that field empty', function (): void {
     expect(flowchartFieldtype()->process([['id' => 'a', 'choices' => [[]]]]))->toBe([
         ['id' => 'a', 'title' => '', 'details' => '', 'type' => '', 'next' => '', 'choices' => [['label' => '', 'target' => '']]],

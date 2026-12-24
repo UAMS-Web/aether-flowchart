@@ -2,7 +2,7 @@
 
 A Statamic add-on for a Flowchart page builder block that shows a process as numbered steps and a chart.
 
-The add-on registers the Flowchart block (handle `uamsweb_block_flowchart`) in the page builder's Interactive group. The block stores a heading, a heading level, an optional intro, display settings and its steps in one `aether_flowchart` field, which refuses a save while a step points at nothing, cannot be reached, or no path ends. It prints nothing yet: the step editor, the text version and the chart are filed as this repository's issues. The [Reference](https://github.com/UAMS-Web/aether-flowchart/wiki/Reference) lists the handles saved data depends on.
+The add-on registers the Flowchart block (handle `uamsweb_block_flowchart`) in the page builder's Interactive group. The block stores a heading, a heading level, an optional intro, display settings and its steps in one `aether_flowchart` field, which refuses a save while a step points at nothing, cannot be reached, or no path ends. The Control Panel edits the steps as a list of cards with buttons, and the page prints the flowchart's text version; the chart is filed as this repository's issue. The [Reference](https://github.com/UAMS-Web/aether-flowchart/wiki/Reference) lists the handles saved data depends on.
 
 ## Requirements
 

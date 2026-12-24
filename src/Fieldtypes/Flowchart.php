@@ -44,7 +44,10 @@ class Flowchart extends Fieldtype
     }
 
     /**
-     * The step list as the Control Panel editor reads it.
+     * The step list as the Control Panel editor reads it, with an id on each step.
+     *
+     * A step stored without an id (written by hand or imported) gets one here, so
+     * the editor's target menus can offer it; the save then keeps that id.
      *
      * @param  mixed  $data  The stored value.
      * @return list<StoredStep> The steps, each with every field.
@@ -52,7 +55,7 @@ class Flowchart extends Fieldtype
     #[\Override]
     public function preProcess($data): array
     {
-        return self::steps($data);
+        return $this->withIds(self::steps($data));
     }
 
     /**
@@ -67,8 +70,18 @@ class Flowchart extends Fieldtype
     #[\Override]
     public function process($data): array
     {
-        // Shape the steps, and collect the ids already in use
-        $steps = self::steps($data);
+        return $this->withIds(self::steps($data));
+    }
+
+    /**
+     * The steps with an id on each: a step without one gets a new id no other step uses.
+     *
+     * @param  list<StoredStep>  $steps  The shaped steps.
+     * @return list<StoredStep> The steps, each with an id.
+     */
+    private function withIds(array $steps): array
+    {
+        // Collect the ids already in use
         $used = array_column($steps, 'id');
 
         // Give each step without an id one no other step uses
@@ -104,7 +117,7 @@ class Flowchart extends Fieldtype
     /**
      * A new step id: `step-` and eight random hexadecimal digits.
      *
-     * `process()` draws again while the id is one another step uses.
+     * `withIds()` draws again while the id is one another step uses.
      *
      * @return string The id.
      */
