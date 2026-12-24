@@ -1,6 +1,7 @@
 {
     "name": "uams-web/aether-flowchart",
     "description": "A Flowchart page builder block that shows a process as numbered steps and a chart, for UAMS Statamic sites.",
+    "license": "MIT",
     "keywords": [
         "statamic",
         "statamic-addon"
@@ -44,7 +45,8 @@
     },
     "require": {
         "php": "^8.4",
-        "statamic/cms": "^6.43.2"
+        "statamic/cms": "^6.43.2",
+        "uams-web/aether-page-builder": ">=0.9 <1.0"
     },
     "require-dev": {
         "cweagans/composer-patches": "^2.0",

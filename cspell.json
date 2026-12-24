@@ -16,7 +16,14 @@
     "dictionaries": ["project-words"],
     "overrides": [
         // A repository name, cited as the source of the decision the comment describes.
-        { "filename": "rector.php", "words": ["uamswp"] }
+        { "filename": "rector.php", "words": ["uamswp"] },
+        // Names prose cannot reword: `uamsweb_` is the page builder's block handle prefix,
+        // `resources/fieldsets/` is the directory Statamic reads, and `uamswp-flowchart` is the
+        // repository the model and the sanitizer are ported from.
+        {
+            "filename": ["config/**", "resources/**", "src/**", "tests/**", "README.md"],
+            "words": ["fieldsets", "uamsweb", "uamswp"]
+        }
     ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.

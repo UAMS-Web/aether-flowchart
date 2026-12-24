@@ -19,9 +19,10 @@ runs:
       with:
         php-version: ${{ inputs.php-version }}
         coverage: ${{ inputs.coverage }}
-        # Composer checks the lock against the installed extensions. league/flysystem-local needs
-        # ext-fileinfo, which the Windows runner image of setup-php does not enable by default.
-        extensions: fileinfo
+        # Composer checks the lock against the installed extensions, and setup-php does not enable
+        # these three on Windows: league/flysystem-local needs ext-fileinfo, and the spreadsheet
+        # library uams-web/aether-page-builder pulls in needs ext-gd and ext-zip.
+        extensions: fileinfo, gd, zip
         tools: composer:v2
 
     - name: Determine Composer cache directory

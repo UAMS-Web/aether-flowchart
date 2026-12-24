@@ -1,0 +1,40 @@
+{
+    "block_heading": "Submitting your application",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "l1",
+            "title": "Fill out the form",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "l2",
+            "title": "Is the form complete?",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Yes",
+                    "target": "l3"
+                },
+                {
+                    "label": "No",
+                    "target": "l1"
+                }
+            ]
+        },
+        {
+            "id": "l3",
+            "title": "Submit the form",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ]
+}
