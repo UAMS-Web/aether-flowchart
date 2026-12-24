@@ -115,6 +115,33 @@ it('gives a step without an id a new one, and keeps every id across saves', func
         ->and($second)->toBe($first);
 });
 
+it('draws a new id again while it is one another step uses', function (): void {
+    // A fieldtype whose ids come from a list: first the id of a stored step, then the id just given, then a free one
+    $fieldtype = new class extends Flowchart
+    {
+        /** @var list<string> The ids to hand out, in order. */
+        public array $ids = ['step-00000001', 'step-00000001', 'step-00000002', 'step-00000003'];
+
+        #[Override]
+        protected function newId(): string
+        {
+            return (string) array_shift($this->ids);
+        }
+    };
+
+    // Process a stored step and two steps without an id
+    $ids = array_column($fieldtype->process([['id' => 'step-00000001', 'title' => 'Kept'], ['title' => 'New'], ['title' => 'Also new']]), 'id');
+
+    // Expect the stored id kept, and each new step to skip the ids already in use
+    expect($ids)->toBe(['step-00000001', 'step-00000002', 'step-00000003']);
+});
+
+it('stores a step or choice missing a field with that field empty', function (): void {
+    expect(flowchartFieldtype()->process([['id' => 'a', 'choices' => [[]]]]))->toBe([
+        ['id' => 'a', 'title' => '', 'details' => '', 'type' => '', 'next' => '', 'choices' => [['label' => '', 'target' => '']]],
+    ]);
+});
+
 it('gives each of several steps without an id a different one', function (): void {
     $ids = array_column(flowchartFieldtype()->process(array_fill(0, 20, ['title' => 'Step'])), 'id');
 

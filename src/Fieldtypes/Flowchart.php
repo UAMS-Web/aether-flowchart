@@ -75,7 +75,7 @@ class Flowchart extends Fieldtype
         foreach ($steps as $index => $step) {
             if ($step['id'] === '') {
                 do {
-                    $id = 'step-'.bin2hex(random_bytes(4));
+                    $id = $this->newId();
                 } while (in_array($id, $used, true));
 
                 $steps[$index]['id'] = $id;
@@ -99,6 +99,18 @@ class Flowchart extends Fieldtype
         $result = Sanitizer::sanitize(['steps' => $value]);
 
         return ['steps' => $result['flowchart']->steps, 'warnings' => $result['warnings']];
+    }
+
+    /**
+     * A new step id: `step-` and eight random hexadecimal digits.
+     *
+     * `process()` draws again while the id is one another step uses.
+     *
+     * @return string The id.
+     */
+    protected function newId(): string
+    {
+        return 'step-'.bin2hex(random_bytes(4));
     }
 
     /**
