@@ -5,10 +5,6 @@
 - [Installation (README)](https://github.com/UAMS-Web/aether-flowchart#installation)
 - [Walkthrough](Walkthrough.md)
 
-**Guides**
-
-- [Task guide](Task-guide.md)
-
 **Troubleshooting**
 
 - [Troubleshooting](Troubleshooting.md)

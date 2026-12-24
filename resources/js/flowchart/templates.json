@@ -1,0 +1,53 @@
+[
+    {
+        "name": "simple-process",
+        "title": "Simple process",
+        "description": "Three steps, one after another.",
+        "steps": [
+            { "id": "simple-1", "title": "Check in at the front desk", "details": "Bring your insurance card and a photo ID.", "type": "next", "next": "", "choices": [] },
+            { "id": "simple-2", "title": "Fill out the screening form", "details": "", "type": "next", "next": "", "choices": [] },
+            { "id": "simple-3", "title": "Get your shot", "details": "", "type": "next", "next": "", "choices": [] }
+        ]
+    },
+    {
+        "name": "yes-or-no-decision",
+        "title": "Yes or no decision",
+        "description": "A question with two answers, each leading to its own last step.",
+        "steps": [
+            {
+                "id": "decision-1",
+                "title": "Do you have a fever over 101 degrees?",
+                "details": "",
+                "type": "decision",
+                "next": "",
+                "choices": [
+                    { "label": "Yes", "target": "decision-2" },
+                    { "label": "No", "target": "decision-3" }
+                ]
+            },
+            { "id": "decision-2", "title": "Call the clinic today", "details": "", "type": "next", "next": "end", "choices": [] },
+            { "id": "decision-3", "title": "Rest and check again tomorrow", "details": "", "type": "next", "next": "", "choices": [] }
+        ]
+    },
+    {
+        "name": "referral-path",
+        "title": "Referral path",
+        "description": "A question whose \"no\" answer leads to an extra step and back to the main path.",
+        "steps": [
+            { "id": "referral-1", "title": "Talk to your primary care provider", "details": "Ask whether a referral is right for you.", "type": "next", "next": "", "choices": [] },
+            {
+                "id": "referral-2",
+                "title": "Do you have a referral?",
+                "details": "",
+                "type": "decision",
+                "next": "",
+                "choices": [
+                    { "label": "Yes", "target": "referral-4" },
+                    { "label": "No", "target": "referral-3" }
+                ]
+            },
+            { "id": "referral-3", "title": "Ask for a referral", "details": "", "type": "next", "next": "referral-2", "choices": [] },
+            { "id": "referral-4", "title": "Schedule your visit", "details": "", "type": "next", "next": "", "choices": [] }
+        ]
+    }
+]
