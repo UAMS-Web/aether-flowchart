@@ -44,3 +44,21 @@ A save fails, with one message per problem, when:
 - a decision has fewer than two choices;
 - a step cannot be reached from step 1;
 - no path from step 1 ends.
+
+## On the page
+
+The block prints the text version of a flowchart: a section labeled by its heading, at the level chosen in `heading_level`; the intro, when there is one; and the steps as a numbered list. A decision's choices are a list of links under its step, and each link names the step it goes to by number and title.
+
+| Step | What it prints under its title and details |
+| --- | --- |
+| A step that goes to the step below | Nothing. |
+| A step that jumps to another step | "Then go to step 4: Schedule your visit." |
+| The last step, or one whose `next` is `end` | "This is the last step." |
+| A choice with a one-word label | "If yes, go to step 4: Schedule your visit." |
+| A choice with a longer label | "Insured through Arkansas Medicaid: go to step 5: Call the clinic." |
+
+Every value is printed as text, so a step typed with `<`, quotes, `&amp;` or `{{` shows as typed. The ids in the block start with the page builder's block id (`module-<id>`), so two flowcharts on one page never share an id, and every link points to a step in the same block.
+
+A flowchart with no steps, or one that fails a check above, prints nothing on the page; the other blocks print as usual.
+
+The section carries the page builder's background class, and `aether-fc--wide` or `aether-fc--content` from `content_width`, which caps the steps at 1020px or 630px. The block's stylesheet, `public/vendor/aether-flowchart/css/flowchart.css`, is linked once per page; see [Installation (README)](https://github.com/UAMS-Web/aether-flowchart#installation) for publishing it.

@@ -22,6 +22,12 @@ Statamic discovers the service provider through `extra.laravel.providers` in `co
 php artisan vendor:publish --tag=aether-flowchart-config
 ```
 
+The block links its stylesheet from `public/vendor/aether-flowchart/css/flowchart.css`. Statamic copies it there when the add-on is installed; after an upgrade, copy it again:
+
+```bash
+php artisan vendor:publish --tag=aether-flowchart --force
+```
+
 To leave the block out of the page builder's picker, list `uamsweb_block_flowchart` in the page builder's `aether-page-builder.blocks.disabled` config.
 
 ## License

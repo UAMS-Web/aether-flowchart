@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Flowchart\Tests;
 
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\View;
 use Statamic\Facades\Fieldset;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Flowchart\ServiceProvider;
+use UAMSWeb\Aether\PageBuilder\Fieldtypes\PageBuilder;
 use UAMSWeb\Aether\PageBuilder\ServiceProvider as PageBuilderServiceProvider;
+use UAMSWeb\Aether\PageBuilder\Tags\PageBuilderBlockAutoId;
 use UAMSWeb\Aether\Shared\ServiceProvider as SharedServiceProvider;
 
 /**
@@ -25,20 +28,29 @@ abstract class TestCase extends AddonTestCase
     protected string $addonServiceProvider = ServiceProvider::class;
 
     /**
-     * Boot, then serve the page builder's and the shared add-on's fieldsets under their namespaces.
+     * Boot, then serve the page builder's and the shared add-on's fieldsets, and register the page builder's fieldtype and block id tag.
      *
      * Statamic's test case lists only this add-on in its manifest, so neither
-     * provider registers its fieldsets. The block fieldset imports its heading and
-     * background color from the page builder's, which import from the shared
-     * add-on's. A host lists all three.
+     * provider registers its fieldsets, fieldtypes, tags or views. The block fieldset
+     * imports its heading and background color from the page builder's, which
+     * import from the shared add-on's, and the block view calls the page
+     * builder's block id tag. A host lists all three add-ons.
      */
     #[\Override]
     protected function setUp(): void
     {
-        // Boot first, then point each namespace at its add-on's fieldsets
+        // Boot first, then register the page builder's fieldtype and tag
         parent::setUp();
+        PageBuilder::register();
+        PageBuilderBlockAutoId::register();
+
+        // Point each namespace at its add-on's fieldsets
         Fieldset::addNamespace('aether-shared', \dirname((string) new \ReflectionClass(SharedServiceProvider::class)->getFileName(), 2).'/resources/fieldsets');
-        Fieldset::addNamespace('aether-page-builder', \dirname((string) new \ReflectionClass(PageBuilderServiceProvider::class)->getFileName(), 2).'/resources/fieldsets');
+        $pageBuilder = \dirname((string) new \ReflectionClass(PageBuilderServiceProvider::class)->getFileName(), 2);
+        Fieldset::addNamespace('aether-page-builder', $pageBuilder.'/resources/fieldsets');
+
+        // Find the page builder's block wrapper and components, as its provider does in a host
+        View::addLocation($pageBuilder.'/resources/views');
     }
 
     /**

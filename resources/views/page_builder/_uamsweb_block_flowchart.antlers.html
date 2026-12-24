@@ -1,5 +1,54 @@
 {{#
 	@name UAMS Flowchart
-	@desc The UAMS Flowchart page builder block. It prints nothing until the steps, the text version and the chart are added.
+	@desc The Flowchart page builder block: the text version of a flowchart, a heading, an
+	      optional intro and an ordered list of the steps, each decision's choices a nested
+	      list of links to the steps they lead to.
+
+	      The `aether_flowchart` tag works out every sentence, link and id, and this view
+	      only prints them. Every value is escaped with `sanitize:true`, which also encodes an
+	      entity already in the text, so step text typed with `<`, quotes, `&amp;` or `{{`
+	      shows as typed. A flowchart with no steps, or one that fails the checks, prints
+	      nothing; the Control Panel names the problem.
 	@set page.page_builder.uamsweb_block_flowchart
 #}}
+
+{{ block_id = {page_builder_block_auto_id} }}
+{{ aether_flowchart :id="block_id" }}
+	{{ if valid }}
+		{{ once }}<link rel="stylesheet" href="/vendor/aether-flowchart/css/flowchart.css">{{ /once }}
+		{{
+			partial:page_builder/uamsweb_block
+			auto_block_id="true"
+			:block_class="wrapper_class"
+		}}
+			{{ partial:page_builder/components/container_row }}
+				<div class="col-12 aether-fc__inner">
+					<{{ heading_tag }} id="{{ heading_id | sanitize:true }}" class="aether-fc__title module-title"><span class="title">{{ heading | sanitize:true }}</span></{{ heading_tag }}>
+					{{ if intro }}
+						<p class="aether-fc__intro">{{ intro | sanitize:true }}</p>
+					{{ /if }}
+					<ol class="aether-fc__steps">
+						{{ items }}
+							<li id="{{ id | sanitize:true }}">
+								<p class="aether-fc__step-title">{{ title | sanitize:true }}</p>
+								{{ if details }}
+									<p class="aether-fc__details">{{ details | sanitize:true }}</p>
+								{{ /if }}
+								{{ if choices }}
+									<ul class="aether-fc__choices">
+										{{ choices }}
+											<li>{{ before | sanitize:true }}{{ if href }}<a href="{{ href | sanitize:true }}">{{ link | sanitize:true }}</a>{{ else }}{{ link | sanitize:true }}{{ /if }}{{ after | sanitize:true }}</li>
+										{{ /choices }}
+									</ul>
+								{{ /if }}
+								{{ if next_line }}
+									<p class="aether-fc__then">{{ next_line }}{{ before | sanitize:true }}{{ if href }}<a href="{{ href | sanitize:true }}">{{ link | sanitize:true }}</a>{{ else }}{{ link | sanitize:true }}{{ /if }}{{ after | sanitize:true }}{{ /next_line }}</p>
+								{{ /if }}
+							</li>
+						{{ /items }}
+					</ol>
+				</div>
+			{{ /partial:page_builder/components/container_row }}
+		{{ /partial:page_builder/uamsweb_block }}
+	{{ /if }}
+{{ /aether_flowchart }}

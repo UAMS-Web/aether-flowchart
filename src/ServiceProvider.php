@@ -45,6 +45,16 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
+     * The block's public stylesheet, copied to `public/vendor/aether-flowchart/css` on install
+     * and by `vendor:publish --tag=aether-flowchart`. The block view links it once per page.
+     *
+     * @var array<string, string>
+     */
+    protected $publishables = [
+        __DIR__.'/../resources/front/flowchart.css' => 'css/flowchart.css',
+    ];
+
+    /**
      * Boot the add-on once Statamic has booted.
      */
     public function bootAddon(): void
