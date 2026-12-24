@@ -209,3 +209,14 @@ it('renders a flowchart that passes the checks, and nothing for one that fails t
         ->and($render(flowchartFixture('invalid')))->toBeNull()
         ->and($render(['block_heading' => 'T', 'steps' => []]))->toBeNull();
 });
+
+it('gives each sentence its text before the link, the link and its target, and its text after', function (): void {
+    $items = rendererView(flowchartFixture('referral'))['items'];
+
+    expect(is_array($items) ? array_column($items, 'next_line') : null)->toBe([
+        null,
+        null,
+        ['before' => 'Then go to ', 'href' => '#fc-s2', 'link' => 'step 2: Do you have a referral?', 'after' => ''],
+        ['before' => '', 'href' => '', 'link' => 'This is the last step.', 'after' => ''],
+    ]);
+});

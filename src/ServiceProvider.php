@@ -45,16 +45,6 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
-     * The block's public stylesheet, copied to `public/vendor/aether-flowchart/css` on install
-     * and by `vendor:publish --tag=aether-flowchart`. The block view links it once per page.
-     *
-     * @var array<string, string>
-     */
-    protected $publishables = [
-        __DIR__.'/../resources/front/flowchart.css' => 'css/flowchart.css',
-    ];
-
-    /**
      * Boot the add-on once Statamic has booted.
      */
     public function bootAddon(): void
@@ -64,6 +54,11 @@ class ServiceProvider extends AddonServiceProvider
 
         // Offer the block in the page builder
         self::registerWithPageBuilder($this->app->make(BlockRegistry::class));
+
+        // Publish the block's stylesheet, which the view links once per page, under the add-on's
+        // tag: Statamic publishes that tag on install because the add-on has Vite assets, and a
+        // host publishes it again after an upgrade with `vendor:publish --tag=aether-flowchart`
+        $this->publishes([__DIR__.'/../resources/front/flowchart.css' => public_path('vendor/aether-flowchart/css/flowchart.css')], 'aether-flowchart');
     }
 
     /**

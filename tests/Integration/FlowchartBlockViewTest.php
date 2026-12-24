@@ -208,3 +208,19 @@ it('publishes the stylesheet the view links', function (): void {
     expect($source)->not->toBe('')
         ->and($published[$source] ?? null)->toBe(public_path('vendor/aether-flowchart/css/flowchart.css'));
 });
+
+it('names the ids after the block, or after the add-on when the view passes no id', function (string $parameter, string $expected): void {
+    $template = '{{ aether_flowchart'.$parameter.' }}{{ items }}{{ id }} {{ /items }}{{ /aether_flowchart }}';
+
+    expect(trim((string) Antlers::parse($template, flowchartFixture('simple'), true)))->toBe($expected);
+})->with([
+    'an id' => [' id="module-x"', 'module-x-s1 module-x-s2 module-x-s3'],
+    'no id' => ['', 'aether-flowchart-s1 aether-flowchart-s2 aether-flowchart-s3'],
+    'an empty id' => [' id=""', 'aether-flowchart-s1 aether-flowchart-s2 aether-flowchart-s3'],
+]);
+
+it('gives a flowchart that fails its checks only a false `valid`', function (): void {
+    $template = '{{ aether_flowchart id="x" }}{{ valid === false ? "hidden" : "shown" }}|{{ heading }}|{{ wrapper_class }}{{ /aether_flowchart }}';
+
+    expect((string) Antlers::parse($template, flowchartFixture('invalid'), true))->toBe('hidden||');
+});
