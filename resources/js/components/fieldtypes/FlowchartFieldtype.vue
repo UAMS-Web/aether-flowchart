@@ -9,6 +9,8 @@
  * worked out by `checker.js`, a port of the server's checks; only its one-line summary is announced,
  * so typing in a title does not repeat a message on every key. Every button that acts on a step names
  * the step to a screen reader, and focus lands on a nearby control after every move and remove.
+ * An empty flowchart offers three templates of example steps; on one with steps, choosing a
+ * template asks before it replaces them.
  -->
 <template>
     <div class="aether-fc-editor">
@@ -200,6 +202,49 @@
         <p v-if="steps.length >= limits.maxSteps" :id="elementId(-1, 'step-limit')" class="aether-fc-editor__field-help">
             {{ __('A flowchart can have up to :max steps. Remove one to add another.', { max: limits.maxSteps }) }}
         </p>
+
+        <button
+            v-if="steps.length > 0"
+            :id="elementId(-1, 'toggle-templates')"
+            type="button"
+            class="aether-fc-editor__button"
+            data-action="toggle-templates"
+            :disabled="isReadOnly"
+            :aria-expanded="showTemplates ? 'true' : 'false'"
+            :aria-controls="elementId(-1, 'templates')"
+            @click="toggleTemplates"
+        >
+            {{ __('Replace with a template') }}
+        </button>
+
+        <div v-if="steps.length === 0 || showTemplates" :id="elementId(-1, 'templates')" class="aether-fc-editor__templates" role="group" :aria-labelledby="elementId(-1, 'templates-title')">
+            <p :id="elementId(-1, 'templates-title')" class="aether-fc-editor__templates-title">{{ __('Start from a template') }}</p>
+            <p class="aether-fc-editor__field-help">{{ __('Each fills in example steps for you to replace with your own.') }}</p>
+            <div v-for="template in templates" :key="template.name" class="aether-fc-editor__template">
+                <button
+                    :id="elementId(-1, `template-${template.name}`)"
+                    type="button"
+                    class="aether-fc-editor__button"
+                    :data-action="`template-${template.name}`"
+                    :disabled="isReadOnly"
+                    :aria-describedby="elementId(-1, `template-${template.name}-help`)"
+                    @click="chooseTemplate(template.name)"
+                >
+                    {{ __(template.title) }}
+                </button>
+                <p :id="elementId(-1, `template-${template.name}-help`)" class="aether-fc-editor__field-help">{{ __(template.description) }}</p>
+            </div>
+
+            <div v-if="pendingTemplate !== null" class="aether-fc-editor__confirm" role="group" :aria-labelledby="elementId(-1, 'confirm-template-text')">
+                <p :id="elementId(-1, 'confirm-template-text')">{{ templateConfirmText }}</p>
+                <button :id="elementId(-1, 'confirm-template')" type="button" class="aether-fc-editor__button aether-fc-editor__button--danger" data-action="confirm-template" @click="applyTemplate(pendingTemplate)">
+                    {{ __('Replace my steps') }}
+                </button>
+                <button type="button" class="aether-fc-editor__button" data-action="cancel-template" @click="cancelTemplate">
+                    {{ __('Keep my steps') }}
+                </button>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -207,6 +252,7 @@
 // Options API, so the component reads value, update() and isReadOnly from the mixin.
 import { FieldtypeMixin as Fieldtype } from '@statamic/cms';
 import { check, MAX_DETAILS, MAX_LABEL, MAX_TITLE } from '../../flowchart/checker.js';
+import { TEMPLATES, fromTemplate } from '../../flowchart/templates.js';
 import {
     MAX_CHOICES,
     MAX_STEPS,
@@ -238,6 +284,10 @@ export default {
             focusNext: null,
             // Whether a saved value has yet to come back from the store
             awaiting: false,
+            // Whether the templates are open on a flowchart that has steps
+            showTemplates: false,
+            // The name of the template waiting for a yes to replace the steps, or null
+            pendingTemplate: null,
         };
     },
 
@@ -285,6 +335,21 @@ export default {
             const first = this.steps[0]?.title.trim() ?? '';
 
             return first === '' ? count : `${count}: ${first}`;
+        },
+
+        /** @returns {typeof TEMPLATES} The starting points the editor offers. */
+        templates() {
+            return TEMPLATES;
+        },
+
+        /** @returns {string} The question asked before a template replaces the steps. */
+        templateConfirmText() {
+            const template = TEMPLATES.find((candidate) => candidate.name === this.pendingTemplate);
+
+            return this.__('Replace the :count steps in this flowchart with the :template template? The steps you have now will be removed.', {
+                count: this.steps.length,
+                template: `“${this.__(template?.title ?? '')}”`,
+            });
         },
 
         /** @returns {object} The limits the fields and buttons stop at, the server's. */
@@ -441,6 +506,39 @@ export default {
             this.pending = null;
             this.save(removeStep(this.steps, index));
             this.focusAfterRender(() => (index > 0 ? this.elementId(index - 1, 'title') : this.elementId(-1, 'add')));
+        },
+
+        /** Open or close the templates on a flowchart that has steps. */
+        toggleTemplates() {
+            this.showTemplates = !this.showTemplates;
+            this.pendingTemplate = null;
+        },
+
+        /** Fill an empty flowchart from a template at once; ask first when it has steps. */
+        chooseTemplate(name) {
+            if (this.steps.length === 0) {
+                this.applyTemplate(name);
+
+                return;
+            }
+
+            this.pendingTemplate = name;
+            this.focusAfterRender(() => this.elementId(-1, 'confirm-template'));
+        },
+
+        /** Replace the steps with a template's, and put focus in step 1's title. */
+        applyTemplate(name) {
+            this.pendingTemplate = null;
+            this.showTemplates = false;
+            this.save(fromTemplate(name));
+            this.focusAfterRender(() => this.elementId(0, 'title'));
+        },
+
+        /** Keep the steps, and put focus back on the template that was chosen. */
+        cancelTemplate() {
+            const name = this.pendingTemplate;
+            this.pendingTemplate = null;
+            this.focusAfterRender(() => this.elementId(-1, `template-${name}`));
         },
 
         /**

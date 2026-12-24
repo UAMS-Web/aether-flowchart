@@ -8,7 +8,7 @@ Edit a page in the Control Panel, open its page builder field, and choose **Flow
 
 ## 2. Write the steps
 
-Under **Steps**, choose **Add a step** for each step. Focus moves to the new step's **Title**; give each step a title of a few words, and add **Details** where the reader needs more. The count under each field shows how many characters are used.
+Under **Steps**, choose a template under **Start from a template** to begin from example steps, then replace their wording; or choose **Add a step** for each step. Focus moves to the new step's **Title**; give each step a title of a few words, and add **Details** where the reader needs more. The count under each field shows how many characters are used.
 
 A new step goes to the step below it. To send it elsewhere, choose another step, or **The end**, in **Then go to**. The menu lists the other steps by their current number and title.
 

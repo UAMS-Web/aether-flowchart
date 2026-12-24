@@ -54,6 +54,7 @@ The Control Panel edits the steps as a list of cards with buttons, never a diagr
 - **Removing a step other steps go to** asks first, naming those steps. A choice that went to it loses its target; a next step that went to it keeps the removed step's id, so it is named as going to a step that is not in the flowchart rather than quietly going to the step below.
 - **The limits** match the page: each text field shows a count against its limit (80, 300 or 40 characters) and says when the page will show only the first ones, **Add a step** stops at 20 steps, and **Add a choice** stops at 4.
 - **A notice above the steps** lists the problems the save would fail with, in the same words as the checks below, and updates as the steps change. Screen readers hear only its first line, the number of problems, so typing does not repeat a message on every key.
+- **Start from a template** offers three sets of example steps on an empty flowchart: **Simple process** (three steps in a row), **Yes or no decision** (a question whose two answers each lead to a last step) and **Referral path** (a question whose "no" answer leads to an extra step and back). Each passes the checks as it is, with new step ids. On a flowchart that has steps, **Replace with a template** opens the same choices, and choosing one asks before it replaces the steps.
 - **A collapsed block** shows the number of steps and the first step's title.
 
 ## On the page

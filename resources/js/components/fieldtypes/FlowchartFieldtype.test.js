@@ -1,4 +1,4 @@
-// cspell:ignore vitest describedby maxlength
+// cspell:ignore vitest describedby labelledby maxlength
 // Pins the step list editor: its labels and button names, the value each control stores, the
 // remove confirmation, where focus lands after every add, move and remove, the limits, and that
 // the live notice lists what the server would fail the save with.
@@ -372,6 +372,85 @@ describe('limits', () => {
         expect(add.attributes('disabled')).toBeDefined();
         expect(wrapper.get(`#${add.attributes('aria-describedby')}`).text()).toBe('A decision can have up to 4 choices.');
         expect(wrapper.get('[data-action="remove-choice-2-1"]').attributes('disabled')).toBeUndefined();
+    });
+});
+
+describe('the starter templates', () => {
+    /** The template buttons' visible names. */
+    const templateButtons = () => wrapper.findAll('[data-action^="template-"]').map((button) => button.text());
+
+    it('offers the three templates on an empty flowchart, each described, and fills it at once', async () => {
+        mountField([]);
+
+        expect(wrapper.get('[role="group"]').attributes('aria-labelledby')).toBeTruthy();
+        expect(wrapper.get(`#${wrapper.get('[role="group"]').attributes('aria-labelledby')}`).text()).toBe('Start from a template');
+        expect(templateButtons()).toEqual(['Simple process', 'Yes or no decision', 'Referral path']);
+        const referralButton = wrapper.get('[data-action="template-referral-path"]');
+        expect(wrapper.get(`#${referralButton.attributes('aria-describedby')}`).text()).toBe('A question whose "no" answer leads to an extra step and back to the main path.');
+        expect(wrapper.find('[data-action="toggle-templates"]').exists()).toBe(false);
+
+        // Choose it: no question, four steps with new ids, focus in step 1's title, and the templates close
+        await press('template-referral-path');
+        expect(wrapper.find('[data-action="confirm-template"]').exists()).toBe(false);
+        expect(stored().map((step) => step.title)).toEqual(['Talk to your primary care provider', 'Do you have a referral?', 'Ask for a referral', 'Schedule your visit']);
+        expect(stored().every((step) => /^step-[0-9a-f]{8}$/.test(step.id))).toBe(true);
+        expect(stored()[1].choices.map((choice) => choice.target)).toEqual([stored()[3].id, stored()[2].id]);
+        expect(focused()).toBe(control(1, 'Title').element);
+        expect(templateButtons()).toEqual([]);
+        expect(notice()).toEqual([]);
+        expect(wrapper.get('[data-action="toggle-templates"]').attributes('aria-expanded')).toBe('false');
+    });
+
+    it('asks before a template replaces existing steps, and changes nothing when kept', async () => {
+        mountField(referral.steps);
+        const before = JSON.parse(JSON.stringify(stored()));
+
+        // Open the templates
+        await press('toggle-templates');
+        const toggle = wrapper.get('[data-action="toggle-templates"]');
+        expect(toggle.attributes('aria-expanded')).toBe('true');
+        expect(wrapper.find(`#${toggle.attributes('aria-controls')}`).exists()).toBe(true);
+        expect(templateButtons()).toEqual(['Simple process', 'Yes or no decision', 'Referral path']);
+
+        // Choose one: it asks, with focus on the yes
+        await press('template-simple-process');
+        expect(stored()).toEqual(before);
+        expect(wrapper.get(`#${wrapper.get('[data-action="confirm-template"]').element.closest('[role="group"]').getAttribute('aria-labelledby')}`).text()).toBe(
+            `Replace the ${before.length} steps in this flowchart with the “Simple process” template? The steps you have now will be removed.`,
+        );
+        expect(focused()).toBe(wrapper.get('[data-action="confirm-template"]').element);
+
+        // Keep: nothing changes, and focus goes back to the template chosen
+        await press('cancel-template');
+        expect(stored()).toEqual(before);
+        expect(wrapper.find('[data-action="confirm-template"]').exists()).toBe(false);
+        expect(focused()).toBe(wrapper.get('[data-action="template-simple-process"]').element);
+
+        // Choose again and say yes: the steps are replaced, and focus goes to step 1's title
+        await press('template-simple-process');
+        await press('confirm-template');
+        expect(stored().map((step) => step.title)).toEqual(['Check in at the front desk', 'Fill out the screening form', 'Get your shot']);
+        expect(focused()).toBe(control(1, 'Title').element);
+        expect(wrapper.get('[data-action="toggle-templates"]').attributes('aria-expanded')).toBe('false');
+        expect(templateButtons()).toEqual([]);
+    });
+
+    it('closes the templates and drops a pending question when toggled shut', async () => {
+        mountField(referral.steps);
+
+        await press('toggle-templates');
+        await press('template-yes-or-no-decision');
+        await press('toggle-templates');
+        expect(templateButtons()).toEqual([]);
+
+        await press('toggle-templates');
+        expect(wrapper.find('[data-action="confirm-template"]').exists()).toBe(false);
+    });
+
+    it('disables the templates when the field is read only', () => {
+        mountField([], { readOnly: true });
+
+        expect(wrapper.findAll('[data-action^="template-"]').every((button) => button.attributes('disabled') !== undefined)).toBe(true);
     });
 });
 

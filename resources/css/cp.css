@@ -141,6 +141,24 @@
     margin: 0;
 }
 
+.aether-fc-editor__templates {
+    display: grid;
+    gap: 0.5rem;
+    border: 1px dashed #8a8a8a;
+    border-radius: 0.375rem;
+    padding: 1rem;
+}
+
+.aether-fc-editor__templates-title {
+    font-weight: 600;
+    margin: 0;
+}
+
+.aether-fc-editor__template {
+    display: grid;
+    gap: 0.25rem;
+}
+
 /* The Control Panel's dark mode, which it turns on with a `dark` class on the page. */
 .dark .aether-fc-editor__help,
 .dark .aether-fc-editor__field-help,
@@ -162,7 +180,8 @@
 }
 
 .dark .aether-fc-editor__step > fieldset,
-.dark .aether-fc-editor__choices {
+.dark .aether-fc-editor__choices,
+.dark .aether-fc-editor__templates {
     border-color: #5c5c5c;
 }
 
