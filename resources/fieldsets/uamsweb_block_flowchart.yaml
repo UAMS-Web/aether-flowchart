@@ -7,3 +7,57 @@ fields:
       display: 'Block Heading'
       validate:
         - required
+  -
+    handle: heading_level
+    field:
+      type: select
+      display: 'Heading Level'
+      instructions: 'Match the page outline: use the level below the heading this block sits under.'
+      options:
+        -
+          key: '2'
+          value: 'Heading 2'
+        -
+          key: '3'
+          value: 'Heading 3'
+        -
+          key: '4'
+          value: 'Heading 4'
+        -
+          key: '5'
+          value: 'Heading 5'
+      default: '2'
+      localizable: false
+  -
+    handle: intro
+    field:
+      type: textarea
+      display: Introduction
+      instructions: 'Optional. One paragraph shown above the steps.'
+      character_limit: 300
+      validate:
+        - 'max:300'
+  -
+    handle: steps
+    field:
+      type: aether_flowchart
+      display: Steps
+      validate:
+        - required
+  -
+    handle: background_color
+    field: aether-page-builder::uamsweb_common_block.background_color_simple
+  -
+    handle: content_width
+    field:
+      type: select
+      display: 'Content Width'
+      options:
+        -
+          key: wide
+          value: Wide
+        -
+          key: content
+          value: Content
+      default: wide
+      localizable: false

@@ -19,7 +19,7 @@ The pages in this folder are skeletons, one per page shape the `github-wiki` ski
 
 ## Reference
 
-- [Reference](Reference.md): every setting, tag, command or permission of one area.
+- [Reference](Reference.md): the block's handles, fields, step list and checks.
 
 ## Project
 

@@ -21,7 +21,7 @@
         // `resources/fieldsets/` is the directory Statamic reads, and `uamswp-flowchart` is the
         // repository the model and the sanitizer are ported from.
         {
-            "filename": ["config/**", "resources/**", "src/**", "tests/**", "README.md"],
+            "filename": ["config/**", "docs/wiki/**", "resources/**", "src/**", "tests/**", "README.md"],
             "words": ["fieldsets", "uamsweb", "uamswp"]
         }
     ],
