@@ -194,21 +194,22 @@ it('names no step, title or choice unless given one', function (): void {
     expect([$problem->step, $problem->title, $problem->choice])->toBe([0, '', 0]);
 });
 
-it('says what is wrong and what to do, naming the step', function (Problem $problem, string $message): void {
-    expect($problem->message())->toBe($message);
+it('says what is wrong and what to do, naming the step', function (string $code, int $step, string $title, int $choice, string $message): void {
+    expect(new Problem($code, $step, $title, $choice)->message())->toBe($message);
 })->with([
-    'no title' => [new Problem(Problem::NO_TITLE), 'Add a title. Screen reader users find the flowchart by it.'],
-    'no steps' => [new Problem(Problem::NO_STEPS), 'Add a step.'],
-    'step with no title' => [new Problem(Problem::STEP_NO_TITLE, 4), 'Step 4 has no title. Add one.'],
-    'choice with no label' => [new Problem(Problem::CHOICE_NO_LABEL, 2, 'Pick', 3), "Choice 3 of step 2, 'Pick', has no label. Add one."],
-    'choice with no target' => [new Problem(Problem::CHOICE_NO_TARGET, 2, 'Pick', 1), "Choice 1 of step 2, 'Pick', does not go to a step. Choose one."],
-    'choice of an untitled step' => [new Problem(Problem::CHOICE_NO_TARGET, 2, '', 1), 'Choice 1 of step 2 does not go to a step. Choose one.'],
-    'next with no target' => [new Problem(Problem::NEXT_NO_TARGET, 1, 'First'), "Step 1, 'First', goes to a step that is not in this flowchart. Choose another."],
-    'too few choices' => [new Problem(Problem::TOO_FEW_CHOICES, 3, 'Ask'), "Step 3, 'Ask', is a decision with fewer than two choices. Add a choice, or make it a step."],
-    'unreachable' => [new Problem(Problem::UNREACHABLE, 4, 'Call the clinic'), "Step 4, 'Call the clinic', cannot be reached from step 1. Point a choice or a next step to it, or remove it."],
-    'unreachable, untitled' => [new Problem(Problem::UNREACHABLE, 4), 'Step 4 cannot be reached from step 1. Point a choice or a next step to it, or remove it.'],
-    'no end' => [new Problem(Problem::NO_END), 'No path from step 1 ends. Make at least one step the last step.'],
-    'an unknown code' => [new Problem('something_else'), 'something_else'],
+    // Literals, not Problem objects or constants: a class named in a dataset loads when the tests are collected.
+    'no title' => ['no_title', 0, '', 0, 'Add a title. Screen reader users find the flowchart by it.'],
+    'no steps' => ['no_steps', 0, '', 0, 'Add a step.'],
+    'step with no title' => ['step_no_title', 4, '', 0, 'Step 4 has no title. Add one.'],
+    'choice with no label' => ['choice_no_label', 2, 'Pick', 3, "Choice 3 of step 2, 'Pick', has no label. Add one."],
+    'choice with no target' => ['choice_no_target', 2, 'Pick', 1, "Choice 1 of step 2, 'Pick', does not go to a step. Choose one."],
+    'choice of an untitled step' => ['choice_no_target', 2, '', 1, 'Choice 1 of step 2 does not go to a step. Choose one.'],
+    'next with no target' => ['next_no_target', 1, 'First', 0, "Step 1, 'First', goes to a step that is not in this flowchart. Choose another."],
+    'too few choices' => ['too_few_choices', 3, 'Ask', 0, "Step 3, 'Ask', is a decision with fewer than two choices. Add a choice, or make it a step."],
+    'unreachable' => ['unreachable', 4, 'Call the clinic', 0, "Step 4, 'Call the clinic', cannot be reached from step 1. Point a choice or a next step to it, or remove it."],
+    'unreachable, untitled' => ['unreachable', 4, '', 0, 'Step 4 cannot be reached from step 1. Point a choice or a next step to it, or remove it.'],
+    'no end' => ['no_end', 0, '', 0, 'No path from step 1 ends. Make at least one step the last step.'],
+    'an unknown code' => ['something_else', 0, '', 0, 'something_else'],
 ]);
 
 it('gives every problem in the fixtures a message that names its step', function (): void {
