@@ -69,10 +69,10 @@ function frameworkReferences(string $path): array
     return $found;
 }
 
-// The model and the sanitizer run in a plain unit test, so they reach for no framework class or helper
-it('keeps the model and the sanitizer free of Statamic and Laravel code', function (): void {
-    // Read every file of the model and the sanitizer
-    $files = [...glob(dirname(__DIR__, 2).'/src/Model/*.php') ?: [], dirname(__DIR__, 2).'/src/Sanitizer.php'];
+// The model, the sanitizer and the checker run in a plain unit test, so they reach for no framework class or helper
+it('keeps the model, the sanitizer and the checker free of Statamic and Laravel code', function (): void {
+    // Read every file of the model, the sanitizer and the checker
+    $files = [...glob(dirname(__DIR__, 2).'/src/Model/*.php') ?: [], dirname(__DIR__, 2).'/src/Sanitizer.php', dirname(__DIR__, 2).'/src/Checker.php'];
     $found = [];
     foreach ($files as $file) {
         foreach (frameworkReferences($file) as $reference) {
@@ -80,8 +80,8 @@ it('keeps the model and the sanitizer free of Statamic and Laravel code', functi
         }
     }
 
-    // Expect the five files read, and no framework reference in any of them
-    expect($files)->toHaveCount(5)
+    // Expect the seven files read, and no framework reference in any of them
+    expect($files)->toHaveCount(7)
         ->and($found)->toBe([]);
 });
 

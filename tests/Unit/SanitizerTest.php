@@ -19,18 +19,6 @@ use UAMSWeb\Aether\Flowchart\Sanitizer;
  */
 
 /**
- * A fixture's stored block data.
- *
- * @param  string  $name  The fixture's file name without `.json`.
- * @return array<string, mixed> The block's values by field handle.
- */
-function flowchartFixture(string $name): array
-{
-    /** @var array<string, mixed> */
-    return json_decode((string) file_get_contents(__DIR__.'/../Fixtures/flowcharts/'.$name.'.json'), true, flags: JSON_THROW_ON_ERROR);
-}
-
-/**
  * A step as stored, with every field set.
  *
  * @param  array<mixed>  $choices  As stored, so a test can plant entries that are not choices, or key them.
