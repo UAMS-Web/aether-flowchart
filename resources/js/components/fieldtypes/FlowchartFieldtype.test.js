@@ -1,0 +1,323 @@
+// cspell:ignore vitest describedby maxlength
+// Pins the step list editor: its labels and button names, the value each control stores, the
+// remove confirmation, where focus lands after every add, move and remove, the limits, and that
+// the live notice lists what the server would fail the save with.
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { h, nextTick } from 'vue';
+import invalid from '../../../../tests/Fixtures/flowcharts/invalid.json';
+import referral from '../../../../tests/Fixtures/flowcharts/referral.json';
+import expected from '../../../../tests/Fixtures/parity/problems.json';
+import FlowchartFieldtype from './FlowchartFieldtype.vue';
+
+/** A translator that fills `:placeholders`, as Statamic's does. */
+function translate(text, replacements = {}) {
+    return Object.entries(replacements).reduce((out, [key, value]) => out.replaceAll(`:${key}`, value), text);
+}
+
+let wrapper;
+
+afterEach(() => {
+    wrapper?.unmount();
+    wrapper = null;
+});
+
+/**
+ * Mount the field inside a parent that stores each `update()` and hands the value back, as
+ * Statamic's publish form does, attached to the document so focus can be read.
+ */
+function mountField(steps, options = {}) {
+    const Host = {
+        data: () => ({ value: structuredClone(steps) }),
+        render() {
+            return h(FlowchartFieldtype, {
+                handle: 'steps',
+                value: this.value,
+                readOnly: options.readOnly ?? false,
+                meta: {},
+                config: {},
+                'onUpdate:value': (value) => {
+                    this.value = value;
+                },
+            });
+        },
+    };
+
+    wrapper = mount(Host, { attachTo: document.body, global: { config: { globalProperties: { __: translate } } } });
+
+    return wrapper;
+}
+
+/** The field's stored value now. */
+const stored = () => wrapper.vm.value;
+
+/** The step card at a position, counting from 1. */
+const card = (position) => wrapper.get(`[data-step="${position}"]`);
+
+/** A control in a step card, found by its visible label. */
+function control(position, label) {
+    const element = card(position)
+        .findAll('label')
+        .find((node) => node.text() === label);
+    if (!element) {
+        throw new Error(`No "${label}" field in step ${position}`);
+    }
+
+    return wrapper.get(`#${element.attributes('for')}`);
+}
+
+/** A button by its `data-action`, clicked the way Enter or Space on a focused button clicks it. */
+async function press(action) {
+    const button = wrapper.get(`[data-action="${action}"]`);
+    button.element.focus();
+    await button.trigger('click');
+    await nextTick();
+    await nextTick();
+}
+
+/** The notice's problems, or the all-clear line. */
+const notice = () => wrapper.get('[role="status"]').findAll('li').map((item) => item.text());
+
+/** What a screen reader reads for the focused element. */
+const focused = () => document.activeElement;
+
+describe('the component and the real mixin', () => {
+    // The members Statamic's fieldtype mixin and its HasFieldActions mixin define, read from the
+    // statamic/cms v6.43.2 Control Panel bundle (resources/dist/build/assets/index-*.js and
+    // HasFieldActions-*.js). The harness's stand-in has fewer, so a method of the component that
+    // reuses one of these names is shadowed in the Control Panel and passes here: a `fieldId()`
+    // method did, and broke every render on the host.
+    const mixinMembers = [
+        'value', 'config', 'handle', 'meta', 'readOnly', 'showFieldPreviews', 'namePrefix', 'fieldPathPrefix', 'metaPathPrefix', 'id',
+        'update', 'updateMeta', 'updateDebounced',
+        'publishContainer', 'name', 'isReadOnly', 'replicatorPreview', 'fieldPathKeys', 'fieldId', 'fieldActionPayload',
+        'fieldActions', 'internalFieldActions', 'fieldActionBinding',
+    ];
+
+    it('defines no member the real mixin defines', () => {
+        const own = [...Object.keys(FlowchartFieldtype.methods), ...Object.keys(FlowchartFieldtype.computed), ...Object.keys(FlowchartFieldtype.data())];
+
+        expect(own.filter((member) => mixinMembers.includes(member))).toEqual([]);
+        expect(own).toContain('elementId');
+    });
+});
+
+describe('labels and names', () => {
+    it('gives every input, menu and text area a visible label', () => {
+        mountField(referral.steps);
+
+        const controls = wrapper.findAll('input, select, textarea');
+        expect(controls.length).toBeGreaterThan(10);
+        for (const element of controls) {
+            const label = wrapper.find(`label[for="${element.attributes('id')}"]`);
+            expect(label.exists(), element.attributes('id')).toBe(true);
+            expect(label.text()).not.toBe('');
+            expect(label.isVisible()).toBe(true);
+        }
+    });
+
+    it('gives the ids of every field on the page a unique value', () => {
+        mountField(referral.steps);
+
+        const ids = wrapper.findAll('[id]').map((element) => element.attributes('id'));
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('names the step in every add, remove and move button', () => {
+        mountField(referral.steps);
+
+        expect(wrapper.get('[data-action="up-3"]').text()).toBe("Move up step 3, 'Ask for a referral'");
+        expect(wrapper.get('[data-action="down-3"]').text()).toBe("Move down step 3, 'Ask for a referral'");
+        expect(wrapper.get('[data-action="remove-3"]').text()).toBe("Remove step 3, 'Ask for a referral'");
+        expect(wrapper.get('[data-action="add-choice-2"]').text()).toBe("Add a choice to step 2, 'Do you have a referral?'");
+        expect(wrapper.get('[data-action="remove-choice-2-1"]').text()).toBe("Remove choice 1 of step 2, 'Do you have a referral?'");
+    });
+
+    it('gives each field help text', () => {
+        mountField(referral.steps);
+
+        for (const label of ['Title', 'Details (optional)', 'Type', 'Then go to']) {
+            const help = control(1, label).attributes('aria-describedby');
+            expect(wrapper.get(`#${help}`).text(), label).not.toBe('');
+        }
+        expect(wrapper.get(`#${control(2, 'Choice 1 goes to').attributes('aria-describedby')}`).text()).toContain('two to four');
+    });
+});
+
+describe('editing', () => {
+    it('stores each field as typed and chosen', async () => {
+        mountField(referral.steps);
+
+        await control(1, 'Title').setValue('Call your doctor');
+        await control(1, 'Details (optional)').setValue('Any provider is fine.');
+        await control(1, 'Then go to').setValue('end');
+        await control(2, 'Choice 2 label').setValue('Not yet');
+
+        expect(stored()[0]).toMatchObject({ title: 'Call your doctor', details: 'Any provider is fine.', next: 'end' });
+        expect(stored()[1].choices[1].label).toBe('Not yet');
+        expect(card(1).get('legend').text()).toBe('Step 1: Call your doctor');
+    });
+
+    it('switches a step to a decision with two empty choices', async () => {
+        mountField(referral.steps);
+
+        await control(1, 'Type').setValue('decision');
+
+        expect(stored()[0].choices).toEqual([
+            { label: '', target: '' },
+            { label: '', target: '' },
+        ]);
+        expect(card(1).find('[data-choice="2"]').exists()).toBe(true);
+        expect(card(1).findAll('label').some((label) => label.text() === 'Then go to')).toBe(false);
+    });
+
+    it('counts the characters of each text field against its limit', async () => {
+        mountField(referral.steps);
+
+        await control(1, 'Title').setValue('a𝒜');
+
+        expect(control(1, 'Title').attributes('maxlength')).toBe('80');
+        expect(control(1, 'Details (optional)').attributes('maxlength')).toBe('300');
+        expect(control(2, 'Choice 1 label').attributes('maxlength')).toBe('40');
+        expect(card(1).get('[data-count="title-1"]').text()).toBe('2 of 80 characters');
+    });
+
+    it('disables every control when the field is read only', () => {
+        mountField(referral.steps, { readOnly: true });
+
+        expect(wrapper.findAll('input, select, textarea, button').every((element) => element.attributes('disabled') !== undefined)).toBe(true);
+    });
+});
+
+describe('a keyboard-only pass', () => {
+    it('adds a step, points a choice at it, moves it, and removes a step another goes to, keeping focus', async () => {
+        mountField(referral.steps);
+        const steps = referral.steps.length;
+
+        // Add a step: focus goes to its title
+        await press('add-step');
+        expect(stored()).toHaveLength(steps + 1);
+        expect(focused()).toBe(control(steps + 1, 'Title').element);
+        await control(steps + 1, 'Title').setValue('Bring your insurance card');
+        const added = stored()[steps].id;
+        expect(added).toMatch(/^step-[0-9a-f]{8}$/);
+
+        // Point the decision's first choice at it
+        await control(2, 'Choice 1 goes to').setValue(added);
+        expect(stored()[1].choices[0].target).toBe(added);
+
+        // Move it up twice: focus stays on its move-up button, and the choice still goes to it
+        await press(`up-${steps + 1}`);
+        expect(focused().textContent).toBe(`Move up step ${steps}, 'Bring your insurance card'`);
+        await press(`up-${steps}`);
+        expect(stored()[steps - 2].id).toBe(added);
+        expect(stored()[1].choices[0].target).toBe(added);
+        expect(control(2, 'Choice 1 goes to').element.selectedOptions[0].text).toBe(`Step ${steps - 1}: Bring your insurance card`);
+
+        // Remove step 4, which the decision's second choice goes to: it asks first, with focus on the yes
+        await press('remove-4');
+        expect(stored()).toHaveLength(steps + 1);
+        expect(card(4).get('[role="group"]').text()).toContain('Step 2 goes to this step. Remove it anyway?');
+        expect(focused()).toBe(card(4).get('[data-action="confirm-remove"]').element);
+
+        // Say yes: the choice loses its target, the notice names it, and focus goes to step 3's title
+        await press('confirm-remove');
+        expect(stored()).toHaveLength(steps);
+        expect(stored().map((step) => step.title)).not.toContain('Ask for a referral');
+        expect(stored()[1].choices[1].target).toBe('');
+        expect(notice()).toContain("Choice 2 of step 2, 'Do you have a referral?', does not go to a step. Choose one.");
+        expect(focused()).toBe(control(3, 'Title').element);
+    });
+
+    it('keeps a step when the question is answered no, with focus back on its remove button', async () => {
+        mountField(referral.steps);
+
+        await press('remove-3');
+        await press('cancel-remove');
+
+        expect(stored()).toHaveLength(referral.steps.length);
+        expect(wrapper.find('[role="group"]').exists()).toBe(false);
+        expect(focused()).toBe(wrapper.get('[data-action="remove-3"]').element);
+    });
+
+    it('removes a step nothing goes to at once, and sends focus to the add button after the first', async () => {
+        mountField(referral.steps);
+
+        await press('remove-1');
+
+        expect(stored().map((step) => step.title)).toEqual(referral.steps.slice(1).map((step) => step.title));
+        expect(focused()).toBe(wrapper.get('[data-action="add-step"]').element);
+    });
+
+    it('keeps focus on a move button at either end of the list', async () => {
+        mountField(referral.steps);
+
+        await press('up-2');
+        expect(focused()).toBe(wrapper.get('[data-action="down-1"]').element);
+
+        await press(`down-${referral.steps.length - 1}`);
+        expect(focused()).toBe(wrapper.get(`[data-action="up-${referral.steps.length}"]`).element);
+    });
+
+    it('moves focus to the new choice, and back to the one before after a remove', async () => {
+        mountField(referral.steps);
+
+        await press('add-choice-2');
+        expect(focused()).toBe(control(2, 'Choice 3 label').element);
+
+        await press('remove-choice-2-3');
+        expect(stored()[1].choices).toHaveLength(2);
+        expect(focused()).toBe(control(2, 'Choice 2 label').element);
+    });
+});
+
+describe('limits', () => {
+    it('stops adding steps at twenty, and says why', async () => {
+        const steps = Array.from({ length: 19 }, (_, index) => ({ id: `s${index}`, title: `Step ${index}`, details: '', type: 'next', next: '', choices: [] }));
+        mountField(steps);
+
+        expect(wrapper.find('[data-action="add-step"]').attributes('disabled')).toBeUndefined();
+        await press('add-step');
+
+        const add = wrapper.get('[data-action="add-step"]');
+        expect(add.attributes('disabled')).toBeDefined();
+        expect(wrapper.get(`#${add.attributes('aria-describedby')}`).text()).toBe('A flowchart can have up to 20 steps. Remove one to add another.');
+    });
+
+    it('stops adding choices at four and removing them at two', async () => {
+        mountField(referral.steps);
+
+        expect(wrapper.get('[data-action="remove-choice-2-1"]').attributes('disabled')).toBeDefined();
+        await press('add-choice-2');
+        await press('add-choice-2');
+
+        const add = wrapper.get('[data-action="add-choice-2"]');
+        expect(add.attributes('disabled')).toBeDefined();
+        expect(wrapper.get(`#${add.attributes('aria-describedby')}`).text()).toBe('A decision can have up to 4 choices.');
+        expect(wrapper.get('[data-action="remove-choice-2-1"]').attributes('disabled')).toBeUndefined();
+    });
+});
+
+describe('the live notice', () => {
+    it('lists what the server fails the save with, and clears as each is fixed', async () => {
+        mountField(invalid.steps);
+
+        expect(notice()).toEqual(expected['flowcharts/invalid.json']);
+
+        await control(2, 'Choice 2 goes to').setValue('v5');
+        expect(notice()).toEqual(["Step 3, 'One choice only', is a decision with fewer than two choices. Add a choice, or make it a step.", 'Step 4 has no title. Add one.']);
+
+        await control(3, 'Type').setValue('next');
+        expect(notice()).toEqual(['Step 4 has no title. Add one.']);
+
+        await control(4, 'Title').setValue('Finish');
+        expect(notice()).toEqual([]);
+        expect(wrapper.get('[role="status"]').text()).toBe('No problems found.');
+    });
+
+    it('asks for a step when there is none', () => {
+        mountField([]);
+
+        expect(notice()).toEqual(['Add a step.']);
+    });
+});

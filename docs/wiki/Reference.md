@@ -45,6 +45,16 @@ A save fails, with one message per problem, when:
 - a step cannot be reached from step 1;
 - no path from step 1 ends.
 
+## The step editor
+
+The Control Panel edits the steps as a list of cards with buttons, never a diagram. Each card holds the title, the details, the type and where the step goes; a decision holds two to four choices, each a label and the step it goes to.
+
+- **Where a step goes** is chosen from a menu listing the other steps by their current number and title. Targets are stored as step ids, so moving a step never changes where anything goes.
+- **Add, Remove, Move up and Move down** are buttons, and each names its step to a screen reader ("Move up step 3, 'Ask for a referral'"). After a move, focus stays on the moved step's button; after a remove, it goes to the previous step's title, or to **Add a step**.
+- **Removing a step other steps go to** asks first. A choice that went to it loses its target; a next step that went to it keeps the removed step's id, so it is named as going to a step that is not in the flowchart rather than quietly going to the step below.
+- **The limits** match the page: the text fields stop at 80, 300 and 40 characters with a count beside each, **Add a step** stops at 20 steps, and **Add a choice** stops at 4.
+- **A notice above the steps** lists the problems the save would fail with, in the same words as the checks below, and updates as the steps change.
+
 ## On the page
 
 The block prints the text version of a flowchart: a section labeled by its heading, at the level chosen in `heading_level`; the intro, when there is one; and the steps as a numbered list. A decision's choices are a list of links under its step, and each link names the step it goes to by number and title.

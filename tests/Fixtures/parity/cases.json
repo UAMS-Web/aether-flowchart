@@ -1,0 +1,506 @@
+{
+    "no steps": [],
+    "not a list": "steps",
+    "next goes to a missing step": [
+        {
+            "id": "a",
+            "title": "Start",
+            "details": "",
+            "type": "next",
+            "next": "gone",
+            "choices": []
+        },
+        {
+            "id": "b",
+            "title": "Finish",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "choice with no label and no target": [
+        {
+            "id": "a",
+            "title": "Pick",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "",
+                    "target": "b"
+                },
+                {
+                    "label": "Other",
+                    "target": ""
+                }
+            ]
+        },
+        {
+            "id": "b",
+            "title": "Done",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "untitled decision with one choice": [
+        {
+            "id": "a",
+            "title": "",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Only",
+                    "target": "b"
+                }
+            ]
+        },
+        {
+            "id": "b",
+            "title": "Done",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "whitespace-only titles": [
+        {
+            "id": "a",
+            "title": "   \t\n",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "b",
+            "title": "  ",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "zero-width no-break space title": [
+        {
+            "id": "a",
+            "title": "﻿",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "control characters in a title": [
+        {
+            "id": "a",
+            "title": "Ask\u0007 for\u0000 help",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "b",
+            "title": "Lost",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        }
+    ],
+    "long title in a message": [
+        {
+            "id": "a",
+            "title": "Start",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "b",
+            "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé𝒜z tail",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "more than twenty steps": [
+        {
+            "id": "m1",
+            "title": "Step 1",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m2",
+            "title": "Step 2",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m3",
+            "title": "Step 3",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m4",
+            "title": "Step 4",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m5",
+            "title": "Step 5",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m6",
+            "title": "Step 6",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m7",
+            "title": "Step 7",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m8",
+            "title": "Step 8",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m9",
+            "title": "Step 9",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m10",
+            "title": "Step 10",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m11",
+            "title": "Step 11",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m12",
+            "title": "Step 12",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m13",
+            "title": "Step 13",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m14",
+            "title": "Step 14",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m15",
+            "title": "Step 15",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m16",
+            "title": "Step 16",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m17",
+            "title": "Step 17",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m18",
+            "title": "Step 18",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m19",
+            "title": "Step 19",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m20",
+            "title": "Twentieth",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "m21",
+            "title": "Dropped",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "more than four choices": [
+        {
+            "id": "a",
+            "title": "Pick",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "b",
+                    "target": "b"
+                },
+                {
+                    "label": "c",
+                    "target": "c"
+                },
+                {
+                    "label": "d",
+                    "target": "d"
+                },
+                {
+                    "label": "e",
+                    "target": "e"
+                },
+                {
+                    "label": "f",
+                    "target": "f"
+                }
+            ]
+        },
+        {
+            "id": "b",
+            "title": "Go b",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "c",
+            "title": "Go c",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "d",
+            "title": "Go d",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "e",
+            "title": "Go e",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "f",
+            "title": "Go f",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        }
+    ],
+    "entries that are not steps": [
+        "text",
+        [],
+        {},
+        {
+            "id": "a",
+            "title": "Kept",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        }
+    ],
+    "two steps share an id": [
+        {
+            "id": "a",
+            "title": "First",
+            "details": "",
+            "type": "next",
+            "next": "a2",
+            "choices": []
+        },
+        {
+            "id": "a",
+            "title": "Second",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "a2",
+            "title": "Third",
+            "details": "",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        }
+    ],
+    "unknown type reads as a next step": [
+        {
+            "id": "a",
+            "title": "Odd",
+            "type": "branch",
+            "next": "end",
+            "choices": [
+                {
+                    "label": "x",
+                    "target": "zz"
+                }
+            ]
+        }
+    ],
+    "a decision with a next target": [
+        {
+            "id": "a",
+            "title": "Pick",
+            "details": "",
+            "type": "decision",
+            "next": "missing",
+            "choices": [
+                {
+                    "label": "Yes",
+                    "target": "b"
+                },
+                {
+                    "label": "No",
+                    "target": "b"
+                }
+            ]
+        },
+        {
+            "id": "b",
+            "title": "Done",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ],
+    "only a loop through a decision": [
+        {
+            "id": "a",
+            "title": "Again?",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Yes",
+                    "target": "a"
+                },
+                {
+                    "label": "No",
+                    "target": "b"
+                }
+            ]
+        },
+        {
+            "id": "b",
+            "title": "Back",
+            "details": "",
+            "type": "next",
+            "next": "a",
+            "choices": []
+        }
+    ],
+    "values that are not strings": [
+        {
+            "id": 1,
+            "title": 2,
+            "type": "next",
+            "next": null,
+            "choices": "x"
+        },
+        {
+            "id": "b",
+            "title": [
+                "t"
+            ],
+            "type": "decision",
+            "choices": [
+                {
+                    "label": 3,
+                    "target": true
+                }
+            ]
+        }
+    ]
+}

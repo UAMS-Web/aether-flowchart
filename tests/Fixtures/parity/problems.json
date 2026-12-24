@@ -1,0 +1,67 @@
+{
+    "flowcharts/decision.json": [],
+    "flowcharts/hostile.json": [],
+    "flowcharts/invalid.json": [
+        "Choice 2 of step 2, 'Choose a path', does not go to a step. Choose one.",
+        "Step 3, 'One choice only', is a decision with fewer than two choices. Add a choice, or make it a step.",
+        "Step 4 has no title. Add one.",
+        "Step 5, 'Nobody points here', cannot be reached from step 1. Point a choice or a next step to it, or remove it."
+    ],
+    "flowcharts/limits.json": [],
+    "flowcharts/long-text.json": [],
+    "flowcharts/loop.json": [],
+    "flowcharts/only-loop.json": [
+        "No path from step 1 ends. Make at least one step the last step."
+    ],
+    "flowcharts/referral.json": [],
+    "flowcharts/simple.json": [],
+    "cases/no steps": [
+        "Add a step."
+    ],
+    "cases/not a list": [
+        "Add a step."
+    ],
+    "cases/next goes to a missing step": [
+        "Step 1, 'Start', goes to a step that is not in this flowchart. Choose another.",
+        "Step 2, 'Finish', cannot be reached from step 1. Point a choice or a next step to it, or remove it.",
+        "No path from step 1 ends. Make at least one step the last step."
+    ],
+    "cases/choice with no label and no target": [
+        "Choice 1 of step 1, 'Pick', has no label. Add one.",
+        "Choice 2 of step 1, 'Pick', does not go to a step. Choose one."
+    ],
+    "cases/untitled decision with one choice": [
+        "Step 1 has no title. Add one.",
+        "Step 1 is a decision with fewer than two choices. Add a choice, or make it a step."
+    ],
+    "cases/whitespace-only titles": [
+        "Step 1 has no title. Add one.",
+        "Step 2 has no title. Add one."
+    ],
+    "cases/zero-width no-break space title": [],
+    "cases/control characters in a title": [],
+    "cases/long title in a message": [
+        "Step 2, 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé𝒜', cannot be reached from step 1. Point a choice or a next step to it, or remove it."
+    ],
+    "cases/more than twenty steps": [],
+    "cases/more than four choices": [
+        "Step 6, 'Go f', cannot be reached from step 1. Point a choice or a next step to it, or remove it."
+    ],
+    "cases/entries that are not steps": [],
+    "cases/two steps share an id": [
+        "Step 2, 'Second', cannot be reached from step 1. Point a choice or a next step to it, or remove it."
+    ],
+    "cases/unknown type reads as a next step": [],
+    "cases/a decision with a next target": [],
+    "cases/only a loop through a decision": [
+        "No path from step 1 ends. Make at least one step the last step."
+    ],
+    "cases/values that are not strings": [
+        "Step 1 has no title. Add one.",
+        "Step 2 has no title. Add one.",
+        "Step 2 is a decision with fewer than two choices. Add a choice, or make it a step.",
+        "Choice 1 of step 2 has no label. Add one.",
+        "Choice 1 of step 2 does not go to a step. Choose one.",
+        "No path from step 1 ends. Make at least one step the last step."
+    ]
+}

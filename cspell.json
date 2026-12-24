@@ -41,6 +41,8 @@
         "public/vendor/**",
         "build/**",
         "dist/**",
+        // The built Control Panel assets: minified output of resources/js, which is checked itself.
+        "resources/dist/**",
         "storage/**",
         "bootstrap/cache/**",
         "**/*.lock",
