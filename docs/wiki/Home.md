@@ -1,17 +1,13 @@
-Replace this paragraph with what the add-on does and who it is for.
+Aether Flowchart adds a **Flowchart** block to the Aether page builder. It shows a process, such as getting a referral or applying for a program, as numbered steps that readers follow in order, with decisions that send them to different steps by their answer. It is for Statamic sites built on the Aether page builder, and for the editors who write those processes.
 
-This wiki holds the documentation: a walkthrough, task guides by role, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-flowchart#readme) keeps an overview, the requirements and installation.
+Editors build the steps in the Control Panel as a list of cards with buttons, with no diagram to draw, and the save is refused while a step goes nowhere, cannot be reached, or no path ends. The page prints the flowchart's text version: a numbered list in which every jump and every choice names the step it goes to. The chart drawn from the same steps arrives in a later release.
 
-The pages in this folder are skeletons, one per page shape the `github-wiki` skill describes. Copy each, fill it in, rename it for its subject, and keep Home, the sidebar and the footer listing the same pages under the same labels.
+This wiki holds the documentation: a walkthrough, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-flowchart#readme) keeps an overview, the requirements and installation.
 
 ## Getting started
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-flowchart#installation): add the package to a Statamic install.
-- [Walkthrough](Walkthrough.md): a first use of the add-on, from nothing to a visible result.
-
-## Guides
-
-- [Task guide](Task-guide.md): one task, the steps, and the reference it used.
+- [Walkthrough](Walkthrough.md): add a Flowchart block, build its steps, and view the page.
 
 ## Troubleshooting
 
@@ -19,7 +15,7 @@ The pages in this folder are skeletons, one per page shape the `github-wiki` ski
 
 ## Reference
 
-- [Reference](Reference.md): the block's handles, fields, step list and checks.
+- [Reference](Reference.md): the block's handles, fields, step list, editor and checks.
 
 ## Project
 
