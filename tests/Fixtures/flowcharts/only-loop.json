@@ -1,0 +1,23 @@
+{
+    "block_heading": "A flowchart that never ends",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "o1",
+            "title": "Go to the next step",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "o2",
+            "title": "Go back",
+            "details": "",
+            "type": "next",
+            "next": "o1",
+            "choices": []
+        }
+    ]
+}
