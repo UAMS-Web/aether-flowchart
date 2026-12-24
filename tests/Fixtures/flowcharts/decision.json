@@ -1,0 +1,40 @@
+{
+    "block_heading": "Is a visit right for you?",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "d1a2",
+            "title": "Do you have a fever over 101 degrees?",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Yes",
+                    "target": "r5t6"
+                },
+                {
+                    "label": "No",
+                    "target": "h7j8"
+                }
+            ]
+        },
+        {
+            "id": "r5t6",
+            "title": "Call the clinic today",
+            "details": "Call 501-686-8000.",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "h7j8",
+            "title": "Rest and check again tomorrow",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ]
+}

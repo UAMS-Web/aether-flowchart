@@ -1,0 +1,48 @@
+{
+    "block_heading": "<script>alert(\"x\")</script> \"quoted\" [box] {curly} (round) #35; #quot; &amp; `tick` --> end click style %%{init: {}}%% | pipe",
+    "heading_level": 2,
+    "intro": "<script>alert(\"x\")</script> \"quoted\" [box] {curly} (round) #35; #quot; &amp; `tick` --> end click style %%{init: {}}%% | pipe {{ config:app.key }} {{? $x ?}}",
+    "steps": [
+        {
+            "id": "h1",
+            "title": "<script>alert(1)</script> \"Step\" [one]",
+            "details": "<script>alert(\"x\")</script> \"quoted\" [box] {curly} (round) #35; #quot; &amp; `tick` --> end click style %%{init: {}}%% | pipe",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "h2",
+            "title": "`Decide` {now} --> #lt; end",
+            "details": "<script>alert(\"x\")</script> \"quoted\" [box] {curly} (round) #35; #quot; &amp; `tick` --> end click style %%{init: {}}%% | pipe",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "\"Yes\" <b> {{ x }}",
+                    "target": "h3"
+                },
+                {
+                    "label": "[No] --> `x` #35;",
+                    "target": "h4"
+                }
+            ]
+        },
+        {
+            "id": "h3",
+            "title": "click h1 \"javascript:alert(1)\" & style h1 fill:#f00",
+            "details": "<script>alert(\"x\")</script> \"quoted\" [box] {curly} (round) #35; #quot; &amp; `tick` --> end click style %%{init: {}}%% | pipe",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        },
+        {
+            "id": "h4",
+            "title": "%%{init: {\"theme\":\"dark\"}}%% </text><text> {{ title }}",
+            "details": "<script>alert(\"x\")</script> \"quoted\" [box] {curly} (round) #35; #quot; &amp; `tick` --> end click style %%{init: {}}%% | pipe",
+            "type": "next",
+            "next": "end",
+            "choices": []
+        }
+    ]
+}

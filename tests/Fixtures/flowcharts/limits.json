@@ -1,0 +1,204 @@
+{
+    "block_heading": "A flowchart over the limits",
+    "heading_level": 2,
+    "intro": "",
+    "steps": [
+        {
+            "id": "m01",
+            "title": "Step number 1",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m02",
+            "title": "Which campus are you visiting?",
+            "details": "",
+            "type": "decision",
+            "next": "",
+            "choices": [
+                {
+                    "label": "Little Rock",
+                    "target": "m03"
+                },
+                {
+                    "label": "Fayetteville",
+                    "target": "m04"
+                },
+                {
+                    "label": "Texarkana",
+                    "target": "m05"
+                },
+                {
+                    "label": "Jonesboro",
+                    "target": "m06"
+                },
+                {
+                    "label": "Fort Smith",
+                    "target": "m07"
+                }
+            ]
+        },
+        {
+            "id": "m03",
+            "title": "Step number 3",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m04",
+            "title": "Step number 4",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m05",
+            "title": "Step number 5",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m06",
+            "title": "Step number 6",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m07",
+            "title": "Step number 7",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m08",
+            "title": "Step number 8",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m09",
+            "title": "Step number 9",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m10",
+            "title": "Step number 10",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m11",
+            "title": "Step number 11",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m12",
+            "title": "Step number 12",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m13",
+            "title": "Step number 13",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m14",
+            "title": "Step number 14",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m15",
+            "title": "Step number 15",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m16",
+            "title": "Step number 16",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m17",
+            "title": "Step number 17",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m18",
+            "title": "Step number 18",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m19",
+            "title": "Step number 19",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m20",
+            "title": "Step number 20",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m21",
+            "title": "Step number 21",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        },
+        {
+            "id": "m22",
+            "title": "Step number 22",
+            "details": "",
+            "type": "next",
+            "next": "",
+            "choices": []
+        }
+    ]
+}

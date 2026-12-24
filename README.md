@@ -24,6 +24,10 @@ php artisan vendor:publish --tag=aether-flowchart-config
 
 To leave the block out of the page builder's picker, list `uamsweb_block_flowchart` in the page builder's `aether-page-builder.blocks.disabled` config.
 
+## License
+
+MIT. See [`LICENSE`](LICENSE).
+
 ## Development
 
 - [Development guide](docs/DEVELOPMENT.md): the host application the add-on is exercised in, and the commands to run.
