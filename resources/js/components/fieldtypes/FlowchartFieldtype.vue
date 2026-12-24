@@ -211,15 +211,17 @@
             data-action="toggle-templates"
             :disabled="isReadOnly"
             :aria-expanded="showTemplates ? 'true' : 'false'"
-            :aria-controls="elementId(-1, 'templates')"
+            :aria-controls="showTemplates ? elementId(-1, 'templates') : undefined"
             @click="toggleTemplates"
         >
             {{ __('Replace with a template') }}
         </button>
 
         <div v-if="steps.length === 0 || showTemplates" :id="elementId(-1, 'templates')" class="aether-fc-editor__templates" role="group" :aria-labelledby="elementId(-1, 'templates-title')">
-            <p :id="elementId(-1, 'templates-title')" class="aether-fc-editor__templates-title">{{ __('Start from a template') }}</p>
-            <p class="aether-fc-editor__field-help">{{ __('Each fills in example steps for you to replace with your own.') }}</p>
+            <p :id="elementId(-1, 'templates-title')" class="aether-fc-editor__templates-title">{{ steps.length === 0 ? __('Start from a template') : __('Replace with a template') }}</p>
+            <p class="aether-fc-editor__field-help">
+                {{ steps.length === 0 ? __('Each fills in example steps for you to replace with your own.') : __('Each replaces the steps you have now with example steps; you will be asked first.') }}
+            </p>
             <div v-for="template in templates" :key="template.name" class="aether-fc-editor__template">
                 <button
                     :id="elementId(-1, `template-${template.name}`)"
@@ -237,10 +239,10 @@
 
             <div v-if="pendingTemplate !== null" class="aether-fc-editor__confirm" role="group" :aria-labelledby="elementId(-1, 'confirm-template-text')">
                 <p :id="elementId(-1, 'confirm-template-text')">{{ templateConfirmText }}</p>
-                <button :id="elementId(-1, 'confirm-template')" type="button" class="aether-fc-editor__button aether-fc-editor__button--danger" data-action="confirm-template" @click="applyTemplate(pendingTemplate)">
+                <button :id="elementId(-1, 'confirm-template')" type="button" class="aether-fc-editor__button aether-fc-editor__button--danger" data-action="confirm-template" :disabled="isReadOnly" @click="applyTemplate(pendingTemplate)">
                     {{ __('Replace my steps') }}
                 </button>
-                <button type="button" class="aether-fc-editor__button" data-action="cancel-template" @click="cancelTemplate">
+                <button type="button" class="aether-fc-editor__button" data-action="cancel-template" :disabled="isReadOnly" @click="cancelTemplate">
                     {{ __('Keep my steps') }}
                 </button>
             </div>
@@ -292,6 +294,14 @@ export default {
     },
 
     watch: {
+        // An empty flowchart shows the templates and fills at once, so nothing opened for replacing stays
+        'steps.length'(length) {
+            if (length === 0) {
+                this.showTemplates = false;
+                this.pendingTemplate = null;
+            }
+        },
+
         // Statamic hands the saved value back through the store, so focus moves once it arrives
         value() {
             this.awaiting = false;
@@ -346,10 +356,11 @@ export default {
         templateConfirmText() {
             const template = TEMPLATES.find((candidate) => candidate.name === this.pendingTemplate);
 
-            return this.__('Replace the :count steps in this flowchart with the :template template? The steps you have now will be removed.', {
-                count: this.steps.length,
-                template: `“${this.__(template?.title ?? '')}”`,
-            });
+            const name = `“${this.__(template?.title ?? '')}”`;
+
+            return this.steps.length === 1
+                ? this.__('Replace the step in this flowchart with the :template template? The step you have now will be removed.', { template: name })
+                : this.__('Replace the :count steps in this flowchart with the :template template? The steps you have now will be removed.', { count: this.steps.length, template: name });
         },
 
         /** @returns {object} The limits the fields and buttons stop at, the server's. */

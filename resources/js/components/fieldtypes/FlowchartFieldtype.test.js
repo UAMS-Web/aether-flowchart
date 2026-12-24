@@ -450,7 +450,50 @@ describe('the starter templates', () => {
     it('disables the templates when the field is read only', () => {
         mountField([], { readOnly: true });
 
+        expect(wrapper.findAll('[data-action^="template-"]')).toHaveLength(3);
         expect(wrapper.findAll('[data-action^="template-"]').every((button) => button.attributes('disabled') !== undefined)).toBe(true);
+
+        mountField(referral.steps, { readOnly: true });
+        expect(wrapper.get('[data-action="toggle-templates"]').attributes('disabled')).toBeDefined();
+    });
+
+    it('disables the replace question when the field turns read only', async () => {
+        mountField(referral.steps);
+        await press('toggle-templates');
+        await press('template-simple-process');
+
+        await wrapper.setProps({ readOnly: true });
+        expect(wrapper.get('[data-action="confirm-template"]').attributes('disabled')).toBeDefined();
+        expect(wrapper.get('[data-action="cancel-template"]').attributes('disabled')).toBeDefined();
+    });
+
+    it('names the group for replacing, and asks about one step in the singular', async () => {
+        mountField([referral.steps[3]]);
+        await press('toggle-templates');
+        const group = wrapper.get('[data-action="template-simple-process"]').element.closest('[role="group"]');
+        expect(wrapper.get(`#${group.getAttribute('aria-labelledby')}`).text()).toBe('Replace with a template');
+        expect(wrapper.get('[data-action="toggle-templates"]').attributes('aria-controls')).toBe(group.id);
+
+        await press('template-simple-process');
+        expect(wrapper.get(`#${wrapper.get('[data-action="confirm-template"]').element.closest('[role="group"]').getAttribute('aria-labelledby')}`).text()).toBe(
+            'Replace the step in this flowchart with the “Simple process” template? The step you have now will be removed.',
+        );
+    });
+
+    it('drops an open question and closes the templates when the last step is removed', async () => {
+        mountField([referral.steps[3]]);
+        await press('toggle-templates');
+        await press('template-simple-process');
+
+        await press('remove-1');
+        expect(stored()).toEqual([]);
+        expect(wrapper.find('[data-action="confirm-template"]').exists()).toBe(false);
+        expect(templateButtons()).toEqual(['Simple process', 'Yes or no decision', 'Referral path']);
+
+        await press('add-step');
+        expect(templateButtons()).toEqual([]);
+        expect(wrapper.get('[data-action="toggle-templates"]').attributes('aria-expanded')).toBe('false');
+        expect(wrapper.get('[data-action="toggle-templates"]').attributes('aria-controls')).toBeUndefined();
     });
 });
 

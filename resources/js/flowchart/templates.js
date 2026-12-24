@@ -13,8 +13,8 @@ import templates from './templates.json';
 export const TEMPLATES = templates;
 
 /**
- * A template's steps with a new id on each, and every target renamed to match, so two blocks
- * made from one template never share an id.
+ * A template's steps with a new random id on each, unique in the list, and every target renamed
+ * to match, so two blocks made from one template are unlikely to share an id.
  *
  * @param {string} name
  * @param {() => number} [random]
