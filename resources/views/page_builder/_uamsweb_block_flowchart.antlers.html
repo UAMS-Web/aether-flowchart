@@ -2,7 +2,9 @@
 	@name UAMS Flowchart
 	@desc The Flowchart page builder block: the text version of a flowchart, a heading, an
 	      optional intro and an ordered list of the steps, each decision's choices a nested
-	      list of links to the steps they lead to.
+	      list of links to the steps they lead to. Above the list, the chart as an image: it
+	      is decorative, since the list carries every step, so it is hidden from assistive
+	      technology, and the stylesheet hides it on a narrow block and in forced colors.
 
 	      The `aether_flowchart` tag works out every sentence, link and id, and this view
 	      only prints them. Every value is escaped with `sanitize:true`, which also encodes an
@@ -26,6 +28,9 @@
 					<{{ heading_tag }} id="{{ heading_id | sanitize:true }}" class="aether-fc__title module-title"><span class="title">{{ heading | sanitize:true }}</span></{{ heading_tag }}>
 					{{ if intro }}
 						<p class="aether-fc__intro">{{ intro | sanitize:true }}</p>
+					{{ /if }}
+					{{ if chart }}
+						<figure class="aether-fc__chart" aria-hidden="true"><img src="{{ chart | sanitize:true }}" alt=""></figure>
 					{{ /if }}
 					<ol class="aether-fc__steps">
 						{{ items }}

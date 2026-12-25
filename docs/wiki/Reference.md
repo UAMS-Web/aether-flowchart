@@ -73,4 +73,6 @@ Every value is printed as text, so a step typed with `<`, quotes, `&amp;` or `{{
 
 A flowchart with no steps, or one that fails a check above, prints nothing on the page; the other blocks print as usual.
 
+Above the list, the block shows a chart of the steps as an image. The list carries every step, so the chart is hidden from screen readers, and the stylesheet hides it where it cannot be read: on a block narrower than 600px, measured on the block rather than the window, and in forced colors mode. The chart is drawn once for each set of steps and kept in the application cache, so editing a step draws it again on the next view. A chart that cannot be drawn, or one over 200 KB, is left out, and the log holds a warning naming its cache key.
+
 The section carries the page builder's background class, and `aether-fc--wide` or `aether-fc--content` from `content_width`, which caps the steps at 1020px or 630px. The block's stylesheet, `public/vendor/aether-flowchart/css/flowchart.css`, is linked once per page; see [Installation (README)](https://github.com/UAMS-Web/aether-flowchart#installation) for publishing it.

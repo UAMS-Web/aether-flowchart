@@ -31,6 +31,22 @@ function flowchartFixture(string $name): array
 }
 
 /**
+ * A fixture's stored steps with the first step's title replaced, as an editor would type it.
+ *
+ * @param  string  $name  The fixture's name.
+ * @param  string  $title  The new title.
+ * @return list<mixed> The steps.
+ */
+function flowchartRetitledSteps(string $name, string $title): array
+{
+    $steps = flowchartFixture($name)['steps'];
+    $steps = is_array($steps) ? array_values($steps) : [];
+    $steps[0] = [...(is_array($steps[0] ?? null) ? $steps[0] : []), 'title' => $title];
+
+    return $steps;
+}
+
+/**
  * The Flowchart block fieldset's fields, as Statamic resolves them. Integration tests only.
  *
  * @return Fields The fields.

@@ -1,8 +1,7 @@
 /*
  * The Flowchart block's text version, on the public site.
  *
- * Ported from the block stylesheet of UAMS-Web/uamswp-flowchart, without its
- * chart rules. The colors are the UAMS brand palette that plugin's
+ * Ported from the block stylesheet of UAMS-Web/uamswp-flowchart. The colors are the UAMS brand palette that plugin's
  * docs/SPEC.md (section 5) checked: Base Gray #212121 for text, #5D5B5C for
  * details and Cardinal #9D2235 for links. Contrast on white and on the theme
  * gray #FAF8F9: #212121 16.1:1 and 15.2:1, #5D5B5C 6.7:1 and 6.4:1, #9D2235
@@ -37,6 +36,8 @@
  * the UAMS theme; the background runs full width.
  */
 .aether-fc .aether-fc__inner {
+	/* The chart's rule below measures the block, not the window. */
+	container: aether-fc / inline-size;
 	max-width: 1020px;
 	margin-right: auto;
 	margin-left: auto;
@@ -98,4 +99,32 @@
 
 .aether-fc .aether-fc__choices > li {
 	margin: 0 0 0.25rem;
+}
+
+/*
+ * The chart, an image above the list. It is decorative, since the list carries
+ * every step, so it is hidden wherever it cannot be read: on a block narrower
+ * than 600px, where its text would be too small, and in forced colors, where
+ * the image keeps its own colors.
+ */
+.aether-fc .aether-fc__chart {
+	margin: 0 0 1.5rem;
+	text-align: center;
+}
+
+.aether-fc .aether-fc__chart img {
+	max-width: 100%;
+	height: auto;
+}
+
+@container aether-fc (width < 600px) {
+	.aether-fc .aether-fc__chart {
+		display: none;
+	}
+}
+
+@media (forced-colors: active) {
+	.aether-fc .aether-fc__chart {
+		display: none;
+	}
 }
