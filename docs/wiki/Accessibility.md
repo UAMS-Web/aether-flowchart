@@ -27,9 +27,8 @@ These run on every pull request:
 | The block view's tests (`FlowchartBlockViewTest`) | The section and its label, the list's order, links only to steps in the same block, every value printed as text, unique ids with two flowcharts on a page, the chart as an image in a hidden figure before the list, and never as inline SVG |
 | The chart in Chromium (`tests/browser/chart.spec.js`) | Every title and label inside its shape on every fixture, with planted overflows reported |
 | The page in Chromium (`tests/browser/page.spec.js`) | No sideways scrolling at 320 pixels; the chart hidden at 320 pixels, in a 500-pixel column and in forced colors; each check failing with its hiding rule removed |
+| The block with axe-core in Chromium (`tests/browser/a11y.spec.js`) | Every fixture printed through the block view, on the White, Gray and Auto backgrounds, at full width and at 320 pixels: no WCAG 2.0, 2.1 or 2.2 A or AA violation, no text whose contrast axe could not measure, and no sideways scrolling; with the text spacing of WCAG 1.4.12, no text cut off; a planted low-contrast color, a planted wide element and a planted clipped box each reported |
 | The editor's tests (`FlowchartFieldtype.test.js`) | A visible label and help text on every field, step names in every button, and where focus goes after each add, move and remove |
-
-An axe-core run over every fixture and background is planned in [#14](https://github.com/UAMS-Web/aether-flowchart/issues/14).
 
 ## Checked by hand before a release
 

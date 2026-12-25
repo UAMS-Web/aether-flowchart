@@ -85,8 +85,8 @@ jobs:
       # source. It never gates. `tests/Unit` boots nothing; no other directory is measured yet.
       changed-tests: true
       changed-tests-paths: tests/Unit
-      # Measures every title and label of the chart drawn in PHP against its shape in Chromium,
-      # through `npm run test:browser` (`playwright.config.js`, UAMS-Web/aether-flowchart#12).
+      # Measures every title and label of the chart drawn in PHP against its shape in Chromium, and
+      # checks the rendered block with axe-core (#14), through `npm run test:browser` (`playwright.config.js`).
       browser-tests: true
       # The browser-tests job runs `npm ci`, which refuses npm below the `engines` floor in package.json.
       npm-version: ^11.10.0
