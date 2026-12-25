@@ -414,16 +414,34 @@ final class ChartSvg
     {
         $units = 0;
         foreach (mb_str_split($text) as $character) {
-            $code = mb_ord($character);
-            $units += match (true) {
-                $code >= 0x20 && $code <= 0x7E => self::ASCII_WIDTHS[$code - 0x20],
-                $code >= 0x1F000 => 1250,
-                ($code >= 0x1100 && $code <= 0x115F) || ($code >= 0x2E80 && $code <= 0xA4CF) || ($code >= 0xAC00 && $code <= 0xD7A3) || ($code >= 0xF900 && $code <= 0xFAFF) || ($code >= 0xFE30 && $code <= 0xFE4F) || ($code >= 0xFF00 && $code <= 0xFF60) || ($code >= 0xFFE0 && $code <= 0xFFE6) => 1000,
-                default => 722,
-            };
+            $units += self::units(mb_ord($character));
         }
 
         return $units * $size / 1000 * self::WIDTH_MARGIN;
+    }
+
+    /**
+     * A character's advance in thousandths of an em: Arial's for printable ASCII, a full em for CJK,
+     * more for emoji, and a wide letter's for anything else.
+     *
+     * @param  int  $code  The character's code point.
+     * @return int The advance.
+     */
+    private static function units(int $code): int
+    {
+        if ($code >= 0x20 && $code <= 0x7E) {
+            return self::ASCII_WIDTHS[$code - 0x20];
+        }
+
+        if ($code >= 0x1F000) {
+            return 1250;
+        }
+
+        if (($code >= 0x1100 && $code <= 0x115F) || ($code >= 0x2E80 && $code <= 0xA4CF) || ($code >= 0xAC00 && $code <= 0xD7A3) || ($code >= 0xF900 && $code <= 0xFAFF) || ($code >= 0xFE30 && $code <= 0xFE4F) || ($code >= 0xFF00 && $code <= 0xFF60) || ($code >= 0xFFE0 && $code <= 0xFFE6)) {
+            return 1000;
+        }
+
+        return 722;
     }
 
     /**
