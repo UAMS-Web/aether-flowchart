@@ -1,5 +1,7 @@
 <?php
 
+// cspell:ignore Callusnow résumé
+
 declare(strict_types=1);
 
 use UAMSWeb\Aether\Flowchart\ChartSvg;

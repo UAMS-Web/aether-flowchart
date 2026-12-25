@@ -1,5 +1,7 @@
 <?php
 
+// cspell:ignore FFFD
+
 declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Flowchart;
