@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider as LaravelServiceProvider;
 use Statamic\Facades\Antlers;
 use Statamic\Fields\Fields;
 use Statamic\View\Antlers\Language\Runtime\GlobalRuntimeState;
+use UAMSWeb\Aether\Flowchart\ChartSvg;
+use UAMSWeb\Aether\Flowchart\Fingerprint;
+use UAMSWeb\Aether\Flowchart\Sanitizer;
 use UAMSWeb\Aether\Flowchart\ServiceProvider;
 
 /**
@@ -66,8 +70,8 @@ function flowchartDom(string $html): DOMXPath
     $document->loadHTML('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'.$html.'</body></html>');
     $errors = array_filter(
         libxml_get_errors(),
-        // libxml's HTML parser predates HTML5 and reports `section` as unknown (code 801); any other repair fails
-        static fn (LibXMLError $error): bool => $error->code !== 801 || trim($error->message) !== 'Tag section invalid',
+        // libxml's HTML parser predates HTML5 and reports `section` and `figure` as unknown (code 801); any other repair fails
+        static fn (LibXMLError $error): bool => $error->code !== 801 || ! in_array(trim($error->message), ['Tag section invalid', 'Tag figure invalid'], true),
     );
     libxml_clear_errors();
     libxml_use_internal_errors($previous);
@@ -180,7 +184,7 @@ it('writes only the attributes the markup needs, and links only within the block
         }
     }
 
-    expect(array_keys($names))->each->toBeIn(['class', 'aria-labelledby', 'id', 'href', 'rel'])
+    expect(array_keys($names))->each->toBeIn(['class', 'aria-labelledby', 'id', 'href', 'rel', 'aria-hidden', 'src', 'alt'])
         ->and(flowchartTexts($xpath, '//a/@href'))->each->toMatch('/^#module-b1-s\d+$/');
 });
 
@@ -223,4 +227,106 @@ it('gives a flowchart that fails its checks only a false `valid`', function (): 
     $template = '{{ aether_flowchart id="x" }}{{ valid === false ? "hidden" : "shown" }}|{{ heading }}|{{ wrapper_class }}{{ /aether_flowchart }}';
 
     expect((string) Antlers::parse($template, flowchartFixture('invalid'), true))->toBe('hidden||');
+});
+
+/**
+ * The SVG an `img` source carries, decoded.
+ *
+ * @param  string  $src  The source.
+ * @return string The SVG.
+ */
+function flowchartChartSvg(string $src): string
+{
+    $prefix = 'data:image/svg+xml;base64,';
+    expect($src)->toStartWith($prefix);
+
+    return (string) base64_decode(substr($src, strlen($prefix)), true);
+}
+
+/**
+ * The step titles an SVG holds as text, read by parsing it.
+ *
+ * @param  string  $svg  The SVG.
+ * @return list<string> The texts of its `text` elements, in order.
+ */
+function flowchartChartTexts(string $svg): array
+{
+    if ($svg === '') {
+        throw new RuntimeException('The chart is empty');
+    }
+
+    $document = new DOMDocument;
+    expect($document->loadXML($svg, LIBXML_NONET))->toBeTrue();
+    $xpath = new DOMXPath($document);
+    $xpath->registerNamespace('s', 'http://www.w3.org/2000/svg');
+
+    return flowchartTexts($xpath, '//s:text');
+}
+
+it('prints the chart as an image in a hidden figure before the list, holding every step title (referral.json)', function (): void {
+    $data = flowchartFixture('referral');
+    $xpath = flowchartDom(flowchartPage(['b1' => $data]));
+    $steps = is_array($data['steps']) ? $data['steps'] : [];
+
+    // The figure, then the list, as the only children of the content column after the heading
+    expect(flowchartTexts($xpath, '//div[contains(@class, "aether-fc__inner")]/*[self::figure or self::ol]/@class'))->toBe(['aether-fc__chart', 'aether-fc__steps'])
+        ->and(flowchartTexts($xpath, '//figure/@aria-hidden'))->toBe(['true'])
+        ->and(flowchartTexts($xpath, '//figure/*/@alt'))->toBe([''])
+        ->and(flowchartTexts($xpath, '//figure/img/@alt'))->toBe(['']);
+
+    // The image is the drawing of the steps, and holds every title
+    $src = flowchartTexts($xpath, '//figure/img/@src');
+    expect($src)->toHaveCount(1);
+    $svg = flowchartChartSvg($src[0]);
+    expect($svg)->toBe(ChartSvg::draw(Sanitizer::sanitize($data)['flowchart']))
+        // A title wraps over several lines, so compare with the spaces between words removed
+        ->and(preg_replace('/\s+/u', '', implode('', flowchartChartTexts($svg))))->toContain(...array_map(
+            static fn (mixed $title): string => (string) preg_replace('/\s+/u', '', is_string($title) ? $title : ''),
+            array_column($steps, 'title'),
+        ));
+});
+
+it('never prints the chart as inline SVG', function (string $fixture): void {
+    $html = flowchartPage(['b1' => flowchartFixture($fixture)]);
+
+    expect(flowchartDom($html)->query('//figure/img'))->toHaveCount(1)
+        ->and(strtolower($html))->not->toContain('<svg')
+        ->and(strtolower($html))->not->toContain('<text');
+})->with(['simple', 'referral', 'hostile']);
+
+it('serves an unchanged flowchart from the cache, and draws an edited one again', function (): void {
+    $data = flowchartFixture('referral');
+    $key = ChartSvg::cacheKey(Fingerprint::of($data['steps']));
+    $first = flowchartTexts(flowchartDom(flowchartPage(['b1' => $data])), '//figure/img/@src');
+
+    // The drawing is kept under the steps' key, and a second render prints what the cache holds
+    expect(Cache::get($key))->toBe(flowchartChartSvg($first[0]));
+    Cache::forever($key, '<svg xmlns="http://www.w3.org/2000/svg"><text>From the cache</text></svg>');
+    $second = flowchartTexts(flowchartDom(flowchartPage(['b1' => $data])), '//figure/img/@src');
+    expect(flowchartChartTexts(flowchartChartSvg($second[0])))->toBe(['From the cache']);
+
+    // One title edited is a new key, drawn again with the new title
+    $edited = [...$data, 'steps' => flowchartRetitledSteps('referral', 'See your family doctor')];
+    $third = flowchartTexts(flowchartDom(flowchartPage(['b1' => $edited])), '//figure/img/@src');
+    expect(flowchartChartTexts(flowchartChartSvg($third[0])))->toContain('See your family doctor')
+        ->and(Cache::has(ChartSvg::cacheKey(Fingerprint::of($edited['steps']))))->toBeTrue();
+});
+
+it('prints the text version and no figure when the chart is too large to send', function (): void {
+    $data = flowchartFixture('referral');
+
+    // A drawing over the limit is cached as an empty string, so the page skips it without drawing again
+    Cache::forever(ChartSvg::cacheKey(Fingerprint::of($data['steps'])), '');
+    $xpath = flowchartDom(flowchartPage(['b1' => $data]));
+
+    expect(flowchartTexts($xpath, '//figure'))->toBe([])
+        ->and(flowchartTexts($xpath, '//img'))->toBe([])
+        ->and(flowchartTexts($xpath, '//ol/li/@id'))->toBe(['module-b1-s1', 'module-b1-s2', 'module-b1-s3', 'module-b1-s4']);
+});
+
+it('gives the chart as `chart`, and none to a flowchart that fails its checks', function (): void {
+    $template = '{{ aether_flowchart id="x" }}{{ chart ? "chart" : "none" }}{{ /aether_flowchart }}';
+
+    expect((string) Antlers::parse($template, flowchartFixture('simple'), true))->toBe('chart')
+        ->and((string) Antlers::parse($template, flowchartFixture('invalid'), true))->toBe('none');
 });

@@ -18,7 +18,7 @@ No path from step 1 ends. Make at least one step the last step.
 
 **Cause:** a check failed: a step has no title, a choice has no label or goes nowhere, a step goes to a step that is not in the flowchart (removing a step other steps went to does this), a decision has fewer than two choices, a step cannot be reached from step 1, or no path ends. The notice above the steps lists the same messages before you save.
 
-**Fix:** do what each message says, until the notice reads **No problems found.**, then save. [Reference](Reference.md#checks) lists every check.
+**Fix:** do what each message says, until the notice reads **No problems found.**, then save. [Using the block](Using-the-block.md#fix-what-the-notice-lists) explains every message.
 
 ## The page shows nothing where the block is
 
@@ -47,6 +47,14 @@ The steps print as a plain numbered list, and the browser cannot load `/vendor/a
 **Cause:** the block's stylesheet was not copied to the host, or an upgrade left an older copy.
 
 **Fix:** run `php artisan vendor:publish --tag=aether-flowchart --force` on the host.
+
+## The chart does not show above the steps
+
+The numbered steps print, and no chart sits above them.
+
+**Cause:** the chart is hidden on a block narrower than 600px and in forced colors mode, where the steps alone are easier to read. Otherwise it was left out: the log holds the warning "The flowchart chart could not be drawn" or "The flowchart chart is too large to send", with the chart's cache key.
+
+**Fix:** widen the window, or view the page without forced colors. A chart too large to send stays out until a step changes; for a chart that could not be drawn, [report a problem](https://github.com/UAMS-Web/aether-flowchart/issues) with the warning's text.
 
 ## Fixed
 
