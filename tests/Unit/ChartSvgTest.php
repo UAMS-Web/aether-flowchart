@@ -558,8 +558,9 @@ it('breaks lines between words, and inside a word too long for a line', function
         ->and(ChartSvg::lines('Go '.str_repeat('W', 20), ChartSvg::width('WWWWW', 14), 14))->toBe(['Go', 'WWWWW', 'WWWWW', 'WWWWW', 'WWWWW'])
         // One letter a line, in order, when no two fit
         ->and(ChartSvg::lines('WMW', 15, 14))->toBe(['W', 'M', 'W'])
-        // A letter wider than the line still takes one
-        ->and(ChartSvg::lines('W', 10, 14)[0])->toBe('W');
+        // A letter wider than the line still takes one, and a word too long for the first line leaves no empty one
+        ->and(ChartSvg::lines('W', 10, 14))->toBe(['W'])
+        ->and(ChartSvg::lines('WWWW', ChartSvg::width('WW', 14), 14))->toBe(['WW', 'WW']);
 });
 
 it('keeps every line it breaks within the width', function (string $text): void {

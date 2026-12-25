@@ -370,25 +370,32 @@ final class ChartSvg
         $lines = [];
         $line = '';
         foreach (preg_split('/\s+/u', trim($text)) ?: [] as $word) {
-            // Break a word too long for a line of its own
-            while (self::width($word, $size) > $max) {
-                $cut = 1;
-                while (self::width(mb_substr($word, 0, $cut + 1), $size) <= $max) {
-                    $cut++;
+            // Break a word too long for a line into the longest pieces that fit, a letter at least; each full
+            // piece takes a line of its own, and the rest of the word goes on as a word
+            $pieces = [];
+            $piece = '';
+            foreach (mb_str_split($word) as $letter) {
+                if ($piece !== '' && self::width($piece.$letter, $size) > $max) {
+                    $pieces[] = $piece;
+                    $piece = '';
                 }
 
+                $piece .= $letter;
+            }
+
+            if ($pieces !== []) {
                 if ($line !== '') {
                     $lines[] = $line;
                     $line = '';
                 }
 
-                $lines[] = mb_substr($word, 0, $cut);
-                $word = mb_substr($word, $cut);
+                array_push($lines, ...$pieces);
+                $word = $piece;
             }
 
             // Add the word to the line, or start a new one
             $candidate = $line === '' ? $word : $line.' '.$word;
-            if (self::width($candidate, $size) > $max) {
+            if ($line !== '' && self::width($candidate, $size) > $max) {
                 $lines[] = $line;
                 $candidate = $word;
             }
