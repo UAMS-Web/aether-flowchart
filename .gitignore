@@ -11,3 +11,7 @@ node_modules/
 
 # JUnit reports written for the band checks
 /junit-*.xml
+
+# Playwright output (npm run test:browser)
+/test-results/
+/playwright-report/
