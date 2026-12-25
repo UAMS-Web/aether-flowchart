@@ -419,7 +419,7 @@ it('keeps a 20-step chart with 80-character titles and 40-character labels under
 
 it('draws each valid fixture exactly as the reviewed drawing in tests/Fixtures/charts', function (string $name): void {
     // Each file was checked by eye and in Chromium by the browser check; a change to the layout changes it
-    expect(ChartSvg::draw(chartFlowchart($name)))->toBe(file_get_contents(dirname(__DIR__).'/Fixtures/charts/'.$name.'.svg'));
+    expect(ChartSvg::draw(chartFlowchart($name)))->toBe(file_get_contents(__DIR__.'/../Fixtures/charts/'.$name.'.svg'));
 })->with(chartValidFixtures());
 
 it('draws the generated and 20-step charts exactly as when they were reviewed', function (): void {
@@ -442,7 +442,7 @@ function chartGeneratedSteps(): array
 {
     mt_srand(12);
     $charts = [];
-    foreach (range(1, 60) as $chart) {
+    for ($chart = 0; $chart < 60; $chart++) {
         $count = mt_rand(1, 20);
         $steps = [];
         foreach (range(1, $count) as $number) {
