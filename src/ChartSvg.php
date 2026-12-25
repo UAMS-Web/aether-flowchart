@@ -31,7 +31,7 @@ use UAMSWeb\Aether\Flowchart\Model\Step;
  * `text` elements: no script, `foreignObject`, event attribute or external
  * reference. The class makes no Statamic or Laravel call.
  *
- * @phpstan-type Size array{w: float, h: float, lines: list<string>, shape: string}
+ * @phpstan-type Size array{w: float, h: float, lines: non-empty-list<string>, shape: string}
  * @phpstan-type Edge array{from: int, to: int, label: string}
  */
 final class ChartSvg
@@ -193,9 +193,10 @@ final class ChartSvg
         $right = [];
         $left = [];
         foreach ($edges as $number => $edge) {
+            $forward = $edge['to'] > $edge['from'];
             $kinds[$number] = match (true) {
-                $edge['to'] > $edge['from'] && $layers[$edge['to']] === $layers[$edge['from']] + 1 => 'down',
-                $edge['to'] > $edge['from'] => 'right',
+                $forward && $layers[$edge['to']] === $layers[$edge['from']] + 1 => 'down',
+                $forward => 'right',
                 default => 'left',
             };
             if ($kinds[$number] === 'right') {
@@ -222,11 +223,12 @@ final class ChartSvg
         // Give each lane its distance from the steps, the shortest arrows nearest
         $leftLanes = self::lanes($left, $edges, $layers);
         $rightLanes = self::lanes($right, $edges, $layers);
-        $leftWidth = $leftLanes === [] ? 0.0 : (float) (self::LANE_GAP * (count($leftLanes) + 1));
-        $rightWidth = $rightLanes === [] ? 0.0 : (float) (self::LANE_GAP * (count($rightLanes) + 1));
+        $leftWidth = $leftLanes === [] ? 0.0 : self::LANE_GAP * (count($leftLanes) + 1);
+        $rightWidth = $rightLanes === [] ? 0.0 : self::LANE_GAP * (count($rightLanes) + 1);
 
         // Each horizontal run takes a track in a gap: gap g lies below layer g, and gap -1 above the first layer
-        $runs = array_fill(-1, $last + 2, []);
+        $gaps = range(-1, $last);
+        $runs = array_fill_keys($gaps, []);
         foreach ($edges as $number => $edge) {
             $runs[$layers[$edge['from']]][] = [$number, 'out'];
             if ($kinds[$number] !== 'down') {
@@ -235,71 +237,78 @@ final class ChartSvg
         }
 
         // Each gap ends in a band for the labels of the arrows into the layer below it
-        $bands = array_fill(-1, $last + 2, 0.0);
+        $bands = array_fill_keys($gaps, 0.0);
         foreach ($edges as $edge) {
-            $gap = $layers[$edge['to']] - 1;
-            $bands[$gap] = max($bands[$gap], self::labelHeight($edge['label']));
+            if ($edge['label'] !== '') {
+                $gap = $layers[$edge['to']] - 1;
+                $bands[$gap] = max($bands[$gap], self::labelHeight($edge['label']));
+            }
         }
 
         // Lay out the gaps and layers from the top, and place each layer's steps across
+        // Every row is at least MIN_WIDTH wide, so a start a little above or below zero is never the widest
+        // @pest-mutate-ignore: IncrementFloat,DecrementFloat
         $content = 0.0;
         foreach ($rows as $row) {
             $content = max($content, self::rowWidth($row, $sizes));
         }
 
-        $x = array_fill(0, $count, 0.0);
-        $y = array_fill(0, $count, 0.0);
+        $x = [];
+        $y = [];
         $tracks = [];
         $bandTops = [];
-        $top = (float) self::MARGIN;
-        for ($gap = -1; $gap <= $last; $gap++) {
+        $top = self::MARGIN;
+        foreach ($gaps as $gap) {
             // The gap: its tracks, then its label band, then room for the arrowheads
             $used = count($runs[$gap]);
             foreach ($runs[$gap] as $track => [$number, $end]) {
                 $tracks[$number][$end] = $top + self::GAP_PAD + self::TRACK * $track;
             }
 
-            $bandTops[$gap] = $top + self::GAP_PAD + self::TRACK * max(0, $used - 1) + self::GAP_PAD;
+            $bandTops[$gap] = $top + self::GAP_PAD + self::TRACK * ($used - 1) + self::GAP_PAD;
             $height = $used === 0 && $bands[$gap] === 0.0 ? 0.0 : $bandTops[$gap] - $top + $bands[$gap] + self::GAP_PAD;
             if ($gap >= 0 && $gap < $last) {
-                $height = max((float) self::MIN_GAP, $height);
+                $height = max(self::MIN_GAP, $height);
             }
 
             $top += $height;
-            if ($gap === $last) {
-                break;
-            }
 
-            // The layer below the gap, its steps centered down and across
-            $row = $rows[$gap + 1];
-            $tallest = max(array_map(static fn (int $index): float => $sizes[$index]['h'], $row));
-            $across = self::MARGIN + $leftWidth + ($content - self::rowWidth($row, $sizes)) / 2;
-            foreach ($row as $index) {
-                $x[$index] = $across;
-                $y[$index] = $top + ($tallest - $sizes[$index]['h']) / 2;
-                $across += $sizes[$index]['w'] + self::NODE_GAP;
-            }
+            // The layer below the gap, its steps centered down and across; the last gap has none
+            if ($gap < $last) {
+                $row = $rows[$gap + 1];
+                $tallest = max(array_map(static fn (int $index): float => $sizes[$index]['h'], $row));
+                $across = self::MARGIN + $leftWidth + ($content - self::rowWidth($row, $sizes)) / 2;
+                foreach ($row as $index) {
+                    $x[$index] = $across;
+                    $y[$index] = $top + ($tallest - $sizes[$index]['h']) / 2;
+                    $across += $sizes[$index]['w'] + self::NODE_GAP;
+                }
 
-            $top += $tallest;
+                $top += $tallest;
+            }
         }
 
         $width = 2 * self::MARGIN + $leftWidth + $content + $rightWidth;
         $height = $top + self::MARGIN;
 
-        // Order the slots on each step's top edge by where their arrows come from, left to right
+        // Order the slots on each step's top edge by where their arrows come from, left to right: the left
+        // lanes from the farthest in, then the arrows from the layer above by their steps' order across
+        // (a layer's steps never overlap, so their left edges order them), then the right lanes from the nearest
         $entries = [];
         foreach ($incoming as $index => $numbers) {
-            $from = [];
+            $from = ['left' => [], 'down' => [], 'right' => []];
             foreach ($numbers as $number) {
-                $source = $edges[$number]['from'];
-                $from[$number] = match ($kinds[$number]) {
-                    'left' => -1.0e6 - ($leftLanes[$number] ?? 0.0),
-                    'right' => 1.0e6 + ($rightLanes[$number] ?? 0.0),
-                    default => $x[$source] + $sizes[$source]['w'] / 2,
+                $from[$kinds[$number]][$number] = match ($kinds[$number]) {
+                    'left' => $leftLanes[$number],
+                    'right' => $rightLanes[$number],
+                    default => $x[$edges[$number]['from']],
                 };
             }
 
-            usort($numbers, static fn (int $a, int $b): int => [$from[$a], $a] <=> [$from[$b], $b]);
+            arsort($from['left']);
+            asort($from['down']);
+            asort($from['right']);
+            $numbers = [...array_keys($from['left']), ...array_keys($from['down']), ...array_keys($from['right'])];
             $widths = array_map(static fn (int $number): float => self::slotWidth($edges[$number]['label']), $numbers);
             $across = $x[$index] + $sizes[$index]['w'] / 2 - (array_sum($widths) + self::SLOT_GAP * (count($widths) - 1)) / 2;
             foreach ($numbers as $slot => $number) {
@@ -316,14 +325,14 @@ final class ChartSvg
             $target = $edge['to'];
             $sx = $x[$source] + $sizes[$source]['w'] / 2;
             $sy = $y[$source] + $sizes[$source]['h'];
-            $tx = $entries[$number] ?? $x[$target] + $sizes[$target]['w'] / 2;
+            $tx = $entries[$number];
             $ty = self::entryY($sizes[$target], $x[$target], $y[$target], $tx);
             $out = $tracks[$number]['out'] ?? $sy;
             $points = [[$sx, $sy], [$sx, $out]];
             if ($kinds[$number] !== 'down') {
                 $lane = $kinds[$number] === 'right'
-                    ? self::MARGIN + $leftWidth + $content + ($rightLanes[$number] ?? 0.0)
-                    : self::MARGIN + $leftWidth - ($leftLanes[$number] ?? 0.0);
+                    ? self::MARGIN + $leftWidth + $content + $rightLanes[$number]
+                    : self::MARGIN + $leftWidth - $leftLanes[$number];
                 $in = $tracks[$number]['in'] ?? $out;
                 $points[] = [$lane, $out];
                 $points[] = [$lane, $in];
@@ -354,7 +363,7 @@ final class ChartSvg
      * @param  string  $text  The text.
      * @param  float  $max  The widest a line may be, in pixels.
      * @param  int  $size  The font size, in pixels.
-     * @return list<string> The lines; one empty line for empty text.
+     * @return non-empty-list<string> The lines; one empty line for empty text.
      */
     public static function lines(string $text, float $max, int $size): array
     {
@@ -362,9 +371,9 @@ final class ChartSvg
         $line = '';
         foreach (preg_split('/\s+/u', trim($text)) ?: [] as $word) {
             // Break a word too long for a line of its own
-            while ($word !== '' && self::width($word, $size) > $max) {
+            while (self::width($word, $size) > $max) {
                 $cut = 1;
-                while ($cut < mb_strlen($word) && self::width(mb_substr($word, 0, $cut + 1), $size) <= $max) {
+                while (self::width(mb_substr($word, 0, $cut + 1), $size) <= $max) {
                     $cut++;
                 }
 
@@ -379,7 +388,7 @@ final class ChartSvg
 
             // Add the word to the line, or start a new one
             $candidate = $line === '' ? $word : $line.' '.$word;
-            if ($line !== '' && self::width($candidate, $size) > $max) {
+            if (self::width($candidate, $size) > $max) {
                 $lines[] = $line;
                 $candidate = $word;
             }
@@ -457,7 +466,7 @@ final class ChartSvg
      */
     private static function size(Step $step, bool $end, array $slots): array
     {
-        $need = array_sum($slots) + self::SLOT_GAP * max(0, count($slots) - 1);
+        $need = array_sum($slots) + self::SLOT_GAP * (count($slots) - 1);
 
         // A decision is a diamond that holds its text box, and whose slots stay on the middle half of its top edges
         if ($step->isDecision()) {
@@ -502,47 +511,44 @@ final class ChartSvg
      */
     private static function slotWidth(string $label): float
     {
-        return $label === '' ? (float) self::MIN_SLOT : max((float) self::MIN_SLOT, self::labelWidth($label));
+        return max(self::MIN_SLOT, self::labelWidth($label));
     }
 
     /**
      * The width and height of a block of lines.
      *
-     * @param  list<string>  $lines  The lines.
+     * @param  non-empty-list<string>  $lines  The lines.
      * @param  int  $size  The font size, in pixels.
      * @param  int  $lineHeight  The line height, in pixels.
      * @return array{float, float} The width and height.
      */
     private static function textBox(array $lines, int $size, int $lineHeight): array
     {
-        $width = max([0.0, ...array_map(static fn (string $line): float => self::width($line, $size), $lines)]);
+        $width = max(array_map(static fn (string $line): float => self::width($line, $size), $lines));
 
-        return [$width, (float) (count($lines) * $lineHeight)];
+        return [$width, count($lines) * $lineHeight];
     }
 
     /**
      * Each step's layer: one below the lowest step above it in the list that leads to it.
      *
-     * @param  int  $count  The number of steps, at least one.
+     * @param  positive-int  $count  The number of steps.
      * @param  list<Edge>  $edges  The arrows.
      * @return non-empty-list<int> The layer of each step.
      */
     private static function layers(int $count, array $edges): array
     {
-        // Arrows down the list always point to a later step, so list order visits every source first
-        $layers = [0];
-        for ($index = 1; $index < $count; $index++) {
-            $layers[] = 0;
-        }
-
-        for ($index = 0; $index < $count; $index++) {
-            foreach ($edges as $edge) {
-                if ($edge['from'] === $index && $edge['to'] > $index) {
-                    $layers[$edge['to']] = max($layers[$edge['to']], $layers[$index] + 1);
-                }
+        // The arrows come in step order and arrows down the list point to a later step, so each source's
+        // layer is final before any arrow out of it is read
+        $layers = array_fill(0, $count, 0);
+        foreach ($edges as $edge) {
+            if ($edge['to'] > $edge['from']) {
+                $layers[$edge['to']] = max($layers[$edge['to']], $layers[$edge['from']] + 1);
             }
         }
 
+        // The keys are already 0 to $count - 1 in order: this only gives PHPStan back the list type
+        // @pest-mutate-ignore: UnwrapArrayValues
         return array_values($layers);
     }
 
@@ -555,12 +561,12 @@ final class ChartSvg
      */
     private static function rows(array $layers, array $edges): array
     {
+        // A step below the first layer has a step one layer up earlier in the list, so the layers first
+        // appear in order and the rows are keyed from the top
         $rows = [];
         foreach ($layers as $index => $layer) {
             $rows[$layer][] = $index;
         }
-
-        ksort($rows);
 
         // Order each layer by where the steps leading to it sit in the layer above
         $order = [];
@@ -569,11 +575,15 @@ final class ChartSvg
             foreach ($row as $index) {
                 $sources = [];
                 foreach ($edges as $edge) {
+                    // A step's own order is not set while its layer is ordered, so a loop to itself is skipped by either test
+                    // @pest-mutate-ignore: SmallerToSmallerOrEqual
                     if ($edge['to'] === $index && $edge['from'] < $index && isset($order[$edge['from']])) {
                         $sources[] = $order[$edge['from']];
                     }
                 }
 
+                // Only the first layer has steps with no source above, and there every step takes this key
+                // @pest-mutate-ignore: IncrementFloat,DecrementFloat
                 $keys[$index] = $sources === [] ? 0.5 : array_sum($sources) / count($sources);
             }
 
@@ -614,7 +624,7 @@ final class ChartSvg
         usort($numbers, static fn (int $a, int $b): int => [$span($a), $a] <=> [$span($b), $b]);
         $offsets = [];
         foreach ($numbers as $lane => $number) {
-            $offsets[$number] = (float) (self::LANE_GAP * ($lane + 1));
+            $offsets[$number] = self::LANE_GAP * ($lane + 1);
         }
 
         return $offsets;
@@ -632,14 +642,14 @@ final class ChartSvg
     }
 
     /**
-     * A choice label's height, with its padding, or 0 for no label.
+     * A choice label's height, with its padding. Called only for a label that is not empty.
      *
      * @param  string  $label  The label.
      * @return float The height.
      */
     private static function labelHeight(string $label): float
     {
-        return $label === '' ? 0.0 : count(self::lines($label, self::LABEL_TEXT, self::LABEL_SIZE)) * self::LABEL_LINE + 6;
+        return count(self::lines($label, self::LABEL_TEXT, self::LABEL_SIZE)) * self::LABEL_LINE + 6;
     }
 
     /**
@@ -713,12 +723,10 @@ final class ChartSvg
         $first = $y - count($lines) * $lineHeight / 2 + ($lineHeight + $size * 0.7) / 2;
         $spans = '';
         foreach ($lines as $number => $line) {
-            // An empty line takes its place but needs no element
-            if ($line === '') {
-                continue;
+            // An empty line, from an empty title, needs no element
+            if ($line !== '') {
+                $spans .= '<tspan x="'.self::number($x).'" y="'.self::number($first + $number * $lineHeight).'">'.self::escape($line).'</tspan>';
             }
-
-            $spans .= '<tspan x="'.self::number($x).'" y="'.self::number($first + $number * $lineHeight).'">'.self::escape($line).'</tspan>';
         }
 
         return '<text font-family="'.self::FONT.'" font-size="'.$size.'" fill="'.self::TEXT.'" text-anchor="middle">'.$spans.'</text>';
@@ -781,6 +789,8 @@ final class ChartSvg
      */
     private static function escape(string $text): string
     {
+        // preg_replace returns null only for text that is not UTF-8, and lines() never returns such text
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         $clean = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $text) ?? '';
 
         return htmlspecialchars($clean, ENT_XML1 | ENT_QUOTES, 'UTF-8');

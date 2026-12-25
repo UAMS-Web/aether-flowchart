@@ -510,8 +510,33 @@ it('draws an empty chart for a flowchart with no steps', function (): void {
 
     expect($document->documentElement?->getAttribute('width'))->toBe('32')
         ->and($document->documentElement?->getAttribute('height'))->toBe('32')
-        ->and(chartTexts($document, 'step'))->toBe([]);
+        ->and(chartTexts($document, 'step'))->toBe([])
+        ->and(ChartSvg::draw(chartOf([])))->toBe('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="100%" height="100%" fill="#FFFFFF"/></svg>');
 });
+
+it('draws a step with no title as its shape alone', function (): void {
+    $svg = ChartSvg::draw(chartOf([['id' => 'a', 'title' => '', 'type' => 'next', 'next' => '', 'choices' => []]]));
+
+    expect($svg)->toContain('<g class="step"><rect ')
+        ->and($svg)->not->toContain('<tspan');
+});
+
+it('wraps a title just wider than a box or a diamond holds', function (string $type, string $title, int $spans): void {
+    // Each title is under a pixel wider than the box's 200 pixels or the diamond's 150, so it takes a second line:
+    // its two lines, the next step's title, and the diamond's choice label
+    $svg = ChartSvg::draw(chartOf([['id' => 'a', 'title' => $title, 'type' => $type, 'next' => '', 'choices' => $type === 'decision' ? [['label' => 'Yes', 'target' => 'b']] : []], ['id' => 'b', 'title' => 'B', 'type' => 'next', 'next' => '', 'choices' => []]]));
+
+    expect(ChartSvg::width($title, 14))->toBeGreaterThan(match ($type) {
+        'decision' => 150.0, default => 200.0,
+    })
+        ->and(ChartSvg::width($title, 14))->toBeLessThan(match ($type) {
+            'decision' => 151.0, default => 201.0,
+        })
+        ->and(substr_count($svg, '<tspan'))->toBe($spans);
+})->with([
+    'a box' => ['next', str_repeat('a', 5).' '.str_repeat('r', 30), 3],
+    'a diamond' => ['decision', 'c '.str_repeat('y', 18), 4],
+]);
 
 it('changes the cache key, and not the fingerprint, when the layout version is raised', function (): void {
     // The fingerprint is pinned, so a fingerprint that took in the layout version would fail here once it is raised
@@ -530,7 +555,11 @@ it('breaks lines between words, and inside a word too long for a line', function
         ->and(ChartSvg::lines('Call the clinic', ChartSvg::width('Call the', 14), 14))->toBe(['Call the', 'clinic'])
         ->and(ChartSvg::lines('  spaced   out  ', 1000, 14))->toBe(['spaced out'])
         ->and(ChartSvg::lines('', 100, 14))->toBe([''])
-        ->and(ChartSvg::lines('Go '.str_repeat('W', 20), ChartSvg::width('WWWWW', 14), 14))->toBe(['Go', 'WWWWW', 'WWWWW', 'WWWWW', 'WWWWW']);
+        ->and(ChartSvg::lines('Go '.str_repeat('W', 20), ChartSvg::width('WWWWW', 14), 14))->toBe(['Go', 'WWWWW', 'WWWWW', 'WWWWW', 'WWWWW'])
+        // One letter a line, in order, when no two fit
+        ->and(ChartSvg::lines('WMW', 15, 14))->toBe(['W', 'M', 'W'])
+        // A letter wider than the line still takes one
+        ->and(ChartSvg::lines('W', 10, 14)[0])->toBe('W');
 });
 
 it('keeps every line it breaks within the width', function (string $text): void {
@@ -554,5 +583,21 @@ it('estimates widths from Arial with a margin, wider for letters it does not kno
         ->and(ChartSvg::width('東', 1000))->toEqualWithDelta(1000 * 1.1, 0.001)
         ->and(ChartSvg::width('한', 1000))->toEqualWithDelta(1000 * 1.1, 0.001)
         ->and(ChartSvg::width('👋', 1000))->toEqualWithDelta(1250 * 1.1, 0.001)
-        ->and(ChartSvg::width('Call', 14))->toEqualWithDelta((722 + 556 + 222 + 222) * 14 / 1000 * 1.1, 0.001);
+        ->and(ChartSvg::width('Call', 14))->toEqualWithDelta((722 + 556 + 222 + 222) * 14 / 1000 * 1.1, 0.001)
+        // Every printable ASCII character: Arial's advances, from the space to the tilde, sum to 50058
+        ->and(ChartSvg::width(implode('', array_map(chr(...), range(32, 126))), 1000))->toBe(50058 * 1.1);
 });
+
+it("counts each character by the range it falls in, up to and including each range's ends", function (int $code, int $units): void {
+    expect(ChartSvg::width(mb_chr($code), 1000))->toBe($units * 1.1);
+})->with([
+    [0x1F, 722], [0x20, 278], [0x7E, 584], [0x7F, 722],
+    [0x10FF, 722], [0x1100, 1000], [0x115F, 1000], [0x1160, 722],
+    [0x2E7F, 722], [0x2E80, 1000], [0xA4CF, 1000], [0xA4D0, 722],
+    [0xABFF, 722], [0xAC00, 1000], [0xD7A3, 1000], [0xD7A4, 722],
+    [0xF8FF, 722], [0xF900, 1000], [0xFAFF, 1000], [0xFB00, 722],
+    [0xFE2F, 722], [0xFE30, 1000], [0xFE4F, 1000], [0xFE50, 722],
+    [0xFEFF, 722], [0xFF00, 1000], [0xFF60, 1000], [0xFF61, 722],
+    [0xFFDF, 722], [0xFFE0, 1000], [0xFFE6, 1000], [0xFFE7, 722],
+    [0x1EFFF, 722], [0x1F000, 1250],
+]);
