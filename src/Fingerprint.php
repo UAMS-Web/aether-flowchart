@@ -16,7 +16,8 @@ namespace UAMSWeb\Aether\Flowchart;
  * The fingerprint is the SHA-256 of that input's UTF-8 bytes, as lowercase hex.
  *
  * Ported from `blocks/flowchart/fingerprint.js` in `UAMS-Web/uamswp-flowchart`,
- * so the two give the same fingerprint for the same steps.
+ * so the two give the same fingerprint for the same stored list; `items()`
+says where they part, for a keyed array the block does not store.
  */
 final class Fingerprint
 {
@@ -69,14 +70,19 @@ final class Fingerprint
     }
 
     /**
-     * A stored list's items, or none when the value is not a list (as JavaScript's `Array.isArray`).
+     * A stored list's items in order, whatever their keys, or none when the value is not an array.
+     *
+     * Read as `Sanitizer` reads it, so any steps or choices the chart is drawn
+     * from are hashed. Here alone the port differs from the JavaScript, which
+     * reads an object as no items: the block stores lists, so the fixtures give
+     * the same fingerprint in both, and a keyed array still draws a chart.
      *
      * @param  mixed  $value  The value.
      * @return list<mixed> The items.
      */
     private static function items(mixed $value): array
     {
-        return is_array($value) && array_is_list($value) ? $value : [];
+        return is_array($value) ? array_values($value) : [];
     }
 
     /**

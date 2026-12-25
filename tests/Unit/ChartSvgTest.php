@@ -39,7 +39,8 @@ function chartFlowchart(string $name): Flowchart
 function chartDocument(string $svg): DOMDocument
 {
     $document = new DOMDocument;
-    expect($document->loadXML($svg, LIBXML_NONET))->toBeTrue();
+    expect($svg)->not->toBe('')
+        ->and($document->loadXML($svg === '' ? ' ' : $svg, LIBXML_NONET))->toBeTrue();
 
     return $document;
 }
@@ -55,6 +56,7 @@ function chartTexts(DOMDocument $document, string $class): array
 {
     $texts = [];
     foreach (new DOMXPath($document)->query('//*[local-name()="g"][@class="'.$class.'"]/*[local-name()="text"]') ?: [] as $text) {
+        assert($text instanceof DOMElement);
         $texts[] = (string) preg_replace('/\s+/u', '', $text->textContent);
     }
 
@@ -62,14 +64,14 @@ function chartTexts(DOMDocument $document, string $class): array
 }
 
 /**
- * A flowchart made of steps, with no title or intro.
+ * A flowchart made of steps, under a heading and with no intro.
  *
  * @param  list<array<string, mixed>>  $steps  The stored steps.
  * @return Flowchart The flowchart.
  */
 function chartOf(array $steps): Flowchart
 {
-    return Sanitizer::sanitize(['steps' => $steps])['flowchart'];
+    return Sanitizer::sanitize(['block_heading' => 'How to get care', 'steps' => $steps])['flowchart'];
 }
 
 /**
@@ -80,6 +82,100 @@ function chartOf(array $steps): Flowchart
 function chartValidFixtures(): array
 {
     return ['decision', 'hostile', 'limits', 'long-text', 'loop', 'referral', 'simple'];
+}
+
+/**
+ * A drawn chart's layout problems: a label ground outside the chart or over another label or a step,
+ * a line through a step, or a line that runs along one row and back.
+ *
+ * Text is measured by its estimated box here; the browser check measures it as Chromium lays it out.
+ *
+ * @param  string  $svg  The chart.
+ * @return list<string> Each problem found; none for a sound layout.
+ */
+function chartLayoutProblems(string $svg): array
+{
+    $document = chartDocument($svg);
+    $xpath = new DOMXPath($document);
+    $root = $document->documentElement;
+    assert($root instanceof DOMElement);
+    $width = (float) $root->getAttribute('width');
+    $height = (float) $root->getAttribute('height');
+    $points = static fn (string $list): array => array_map(static fn (string $point): array => array_map(floatval(...), explode(',', $point)), explode(' ', $list));
+
+    // Read each label's ground and each step's outline
+    $labels = [];
+    foreach ($xpath->query('//*[local-name()="g"][@class="label"]/*[1]') ?: [] as $rect) {
+        assert($rect instanceof DOMElement);
+        $labels[] = [(float) $rect->getAttribute('x'), (float) $rect->getAttribute('y'), (float) $rect->getAttribute('width'), (float) $rect->getAttribute('height')];
+    }
+
+    $steps = [];
+    foreach ($xpath->query('//*[local-name()="g"][@class="step"]/*[1]') ?: [] as $shape) {
+        assert($shape instanceof DOMElement);
+        if ($shape->localName === 'polygon') {
+            $corners = $points($shape->getAttribute('points'));
+            $xs = array_column($corners, 0);
+            $ys = array_column($corners, 1);
+            $steps[] = [true, min($xs), min($ys), max($xs) - min($xs), max($ys) - min($ys)];
+        } else {
+            $steps[] = [false, (float) $shape->getAttribute('x'), (float) $shape->getAttribute('y'), (float) $shape->getAttribute('width'), (float) $shape->getAttribute('height')];
+        }
+    }
+
+    // A point strictly inside a step: a diamond by its edges, a box by its sides less a pixel
+    $inside = static function (array $step, float $x, float $y): bool {
+        [$diamond, $left, $top, $w, $h] = $step;
+
+        return $diamond
+            ? abs($x - $left - $w / 2) / ($w / 2) + abs($y - $top - $h / 2) / ($h / 2) < 0.97
+            : $x > $left + 1 && $x < $left + $w - 1 && $y > $top + 1 && $y < $top + $h - 1;
+    };
+    $overlap = static fn (array $a, array $b): bool => $a[0] < $b[0] + $b[2] && $b[0] < $a[0] + $a[2] && $a[1] < $b[1] + $b[3] && $b[1] < $a[1] + $a[3];
+
+    $problems = [];
+    foreach ($labels as $number => $label) {
+        if ($label[0] < 0 || $label[1] < 0 || $width < $label[0] + $label[2] || $height < $label[1] + $label[3]) {
+            $problems[] = "label $number leaves the chart";
+        }
+
+        foreach ($labels as $other => $second) {
+            if ($other > $number && $overlap($label, $second)) {
+                $problems[] = "labels $number and $other overlap";
+            }
+        }
+
+        foreach ($steps as $index => $step) {
+            if ($overlap($label, array_slice($step, 1))) {
+                $problems[] = "label $number covers step $index";
+            }
+        }
+    }
+
+    // Walk each line in small steps, and note any line drawn along a single row
+    foreach ($xpath->query('//*[local-name()="polyline"]') ?: [] as $number => $line) {
+        assert($line instanceof DOMElement);
+        $path = $points($line->getAttribute('points'));
+        if (count(array_unique(array_column($path, 1))) === 1) {
+            $problems[] = "line $number runs along one row";
+        }
+
+        for ($segment = 0; $segment < count($path) - 1; $segment++) {
+            [$x1, $y1] = $path[$segment];
+            [$x2, $y2] = $path[$segment + 1];
+            foreach ($steps as $index => $step) {
+                for ($t = 0; $t <= 50; $t++) {
+                    if ($inside($step, $x1 + ($x2 - $x1) * $t / 50, $y1 + ($y2 - $y1) * $t / 50)) {
+                        $problems[] = "line $number crosses step $index";
+
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    return $problems;
 }
 
 it('lists every fixture that passes the checks as valid, and no other', function (): void {
@@ -237,6 +333,74 @@ it('keeps the arrows of a chart with no loop or long arrow between the steps', f
         ->and(substr_count($svg, '<polygon'))->toBe(2);
 });
 
+it('lays out each valid fixture with no label outside the chart or over another, and no line through a step', function (string $name): void {
+    expect(chartLayoutProblems(ChartSvg::draw(chartFlowchart($name))))->toBe([]);
+})->with(chartValidFixtures());
+
+it('lays out the shapes that broke an earlier layout', function (array $steps): void {
+    expect(chartLayoutProblems(ChartSvg::draw(chartOf($steps))))->toBe([]);
+})->with([
+    // An arrow to a later layer used to run under the step beside its source
+    'a step beside the arrow' => [[
+        ['id' => 'a', 'title' => 'A', 'type' => 'decision', 'next' => '', 'choices' => [['label' => '1', 'target' => 'b'], ['label' => '2', 'target' => 'c']]],
+        ['id' => 'b', 'title' => 'B', 'type' => 'next', 'next' => 'e', 'choices' => []],
+        ['id' => 'c', 'title' => 'C', 'type' => 'next', 'next' => '', 'choices' => []],
+        ['id' => 'd', 'title' => 'D', 'type' => 'next', 'next' => '', 'choices' => []],
+        ['id' => 'e', 'title' => 'E', 'type' => 'next', 'next' => '', 'choices' => []],
+    ]],
+    // Two labels into one step used to overlap
+    'two choices to one step' => [[
+        ['id' => 'a', 'title' => 'A', 'type' => 'decision', 'next' => '', 'choices' => [['label' => 'Yes please', 'target' => 'b'], ['label' => 'No thanks', 'target' => 'b']]],
+        ['id' => 'b', 'title' => 'B', 'type' => 'next', 'next' => '', 'choices' => []],
+    ]],
+    // The label on an arrow back up the list used to leave the chart
+    'a labeled arrow back up' => [[
+        ['id' => 'a', 'title' => 'Start', 'type' => 'next', 'next' => '', 'choices' => []],
+        ['id' => 'b', 'title' => 'Ask', 'type' => 'decision', 'next' => '', 'choices' => [['label' => 'Not yet, try again', 'target' => 'a'], ['label' => 'Done', 'target' => 'c']]],
+        ['id' => 'c', 'title' => 'End', 'type' => 'next', 'next' => '', 'choices' => []],
+    ]],
+    // A step leading to itself used to draw a flat stub
+    'a step that leads to itself' => [[
+        ['id' => 'a', 'title' => 'A', 'type' => 'decision', 'next' => '', 'choices' => [['label' => 'again', 'target' => 'a'], ['label' => 'go', 'target' => 'b']]],
+        ['id' => 'b', 'title' => 'B', 'type' => 'next', 'next' => '', 'choices' => []],
+    ]],
+]);
+
+it('lays out generated charts of up to 20 steps with no label or line out of place', function (): void {
+    // A fixed seed, so a failure names a chart that can be drawn again
+    mt_srand(12);
+    $problems = [];
+    foreach (range(1, 60) as $chart) {
+        $count = mt_rand(1, 20);
+        $steps = [];
+        foreach (range(1, $count) as $number) {
+            $decision = mt_rand(0, 2) === 0;
+            $choices = [];
+            foreach ($decision ? range(1, mt_rand(1, 4)) : [] as $choice) {
+                $choices[] = ['label' => substr(str_repeat('Wide label m ', 4), 0, mt_rand(1, 40)), 'target' => 's'.mt_rand(1, $count)];
+            }
+
+            $next = mt_rand(0, 3);
+            $steps[] = [
+                'id' => 's'.$number,
+                'title' => substr(str_repeat('Check the form W ', 6), 0, mt_rand(1, 80)),
+                'type' => $decision ? 'decision' : 'next',
+                'next' => match ($next) {
+                    0 => 'end', 1 => 's'.mt_rand(1, $count), default => ''
+                },
+                'choices' => $choices,
+            ];
+        }
+
+        foreach (chartLayoutProblems(ChartSvg::draw(chartOf($steps))) as $problem) {
+            $problems[] = "chart $chart: $problem";
+        }
+    }
+
+    mt_srand();
+    expect($problems)->toBe([]);
+});
+
 it('keeps a 20-step chart with 80-character titles and 40-character labels under 200 KB', function (): void {
     // Twenty steps: every other one a decision with four choices, one of them looping back to the start
     $title = str_repeat('Wide W', 13).'WW';
@@ -280,11 +444,13 @@ it('draws an empty chart for a flowchart with no steps', function (): void {
 });
 
 it('changes the cache key, and not the fingerprint, when the layout version is raised', function (): void {
+    // The fingerprint is pinned, so a fingerprint that took in the layout version would fail here once it is raised
     $fingerprint = Fingerprint::of(flowchartFixture('referral')['steps']);
 
-    expect(ChartSvg::cacheKey($fingerprint))->toBe('aether-flowchart:chart:v'.ChartSvg::LAYOUT_VERSION.':'.$fingerprint)
-        ->and(ChartSvg::cacheKey($fingerprint, ChartSvg::LAYOUT_VERSION + 1))->not->toBe(ChartSvg::cacheKey($fingerprint))
-        ->and(Fingerprint::of(flowchartFixture('referral')['steps']))->toBe($fingerprint);
+    expect($fingerprint)->toBe('9582b42a91f651d38a2c2d76bf73a4cacc435f190fa37084e444bd7122669033')
+        ->and(ChartSvg::cacheKey($fingerprint))->toBe('aether-flowchart:chart:v'.ChartSvg::LAYOUT_VERSION.':'.$fingerprint)
+        ->and(ChartSvg::cacheKey($fingerprint, ChartSvg::LAYOUT_VERSION + 1))->toBe('aether-flowchart:chart:v'.(ChartSvg::LAYOUT_VERSION + 1).':'.$fingerprint)
+        ->and(ChartSvg::cacheKey($fingerprint, ChartSvg::LAYOUT_VERSION + 1))->not->toBe(ChartSvg::cacheKey($fingerprint));
 });
 
 it('breaks lines between words, and inside a word too long for a line', function (): void {

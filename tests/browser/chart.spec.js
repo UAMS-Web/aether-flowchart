@@ -7,10 +7,11 @@ import { expect, test } from '@playwright/test';
 import { overflows } from './overflow.js';
 
 /**
- * The chart drawn in PHP, measured in Chromium: no title or label reaches outside its shape.
+ * The chart drawn in PHP, measured in Chromium: no title or label reaches outside its shape, and no
+ * label leaves the chart or covers another label or a step.
  *
  * The PHP side estimates text widths from Arial's metrics; this is where the estimate meets a real
- * text layout. The planted case proves the measurement can fail.
+ * text layout. The planted cases prove the measurement can fail.
  */
 // Draw the charts when the file loads, so the list of tests is known when Playwright collects them;
 // `PHP` names the binary where `php` on the path is a shell script Node cannot start (Herd on Windows)
@@ -50,6 +51,20 @@ for (const chart of charts) {
         expect(result.overflows).toEqual([]);
     });
 }
+
+test('reports a label moved outside the chart and over another label', async ({ page }) => {
+    // Move the decision chart's first label ground past the left edge, and its second onto the first's place
+    let seen = 0;
+    const svg = readFileSync(join(dir, 'decision.svg'), 'utf8').replace(/<g class="label"><rect x="[^"]*" y="([^"]*)"/g, (whole, y) => {
+        seen++;
+
+        return seen === 1 ? `<g class="label"><rect x="-40" y="${y}"` : `<g class="label"><rect x="-20" y="${y}"`;
+    });
+    await show(page, svg);
+    const result = await page.evaluate(overflows);
+    expect(seen).toBe(2);
+    expect(result.overflows).toEqual(expect.arrayContaining(['label 0 leaves the ' + (await page.evaluate(() => document.querySelector('svg').getAttribute('width'))) + 'x' + (await page.evaluate(() => document.querySelector('svg').getAttribute('height'))) + ' chart', 'labels 0 and 1 overlap']));
+});
 
 test('reports a planted label too long for its shape', async ({ page }) => {
     // Widen one line of the simple chart's first title past its box, as a bad estimate would

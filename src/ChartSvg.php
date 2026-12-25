@@ -12,12 +12,18 @@ use UAMSWeb\Aether\Flowchart\Model\Step;
 /**
  * A flowchart drawn as an SVG string, from the steps alone.
  *
- * Decisions are diamonds, other steps rounded boxes, and steps that end the
- * flowchart stadium shapes. Steps sit in layers from top to bottom: a step goes
- * one layer below the lowest step above it in the list that leads to it. An
- * arrow to the next layer goes straight down, with its choice label on it; any
- * other arrow runs in a lane beside the chart, on the right when it goes down
- * the list and on the left when it goes back up it, so no arrow crosses a step.
+ * Decisions are diamonds, steps that end the flowchart stadium shapes, and the
+ * rest rounded boxes. Steps sit in layers from top to bottom: a step goes one
+ * layer below the lowest step above it in the list that leads to it. Every
+ * arrow leaves its step at the bottom and enters its target at the top. Its
+ * horizontal runs keep to the gaps between layers, each on a track of its own,
+ * and an arrow that skips a layer or goes back up the list climbs or drops in a
+ * lane beside the chart: on the right going down, on the left going back up. So
+ * no arrow crosses a step, and a step that leads to itself draws a loop.
+ *
+ * A choice label sits on its arrow just above the target, in a slot of its own:
+ * a step is drawn wide enough for the labels of every arrow into it, side by
+ * side, so labels never overlap each other or leave the chart.
  *
  * Text widths are estimated from Arial's character widths with a margin, since
  * PHP cannot measure text; the browser check in `tests/browser/` holds the
@@ -25,7 +31,7 @@ use UAMSWeb\Aether\Flowchart\Model\Step;
  * `text` elements: no script, `foreignObject`, event attribute or external
  * reference. The class makes no Statamic or Laravel call.
  *
- * @phpstan-type Node array{x: float, y: float, w: float, h: float, lines: list<string>, shape: string}
+ * @phpstan-type Size array{w: float, h: float, lines: list<string>, shape: string}
  * @phpstan-type Edge array{from: int, to: int, label: string}
  */
 final class ChartSvg
@@ -105,17 +111,31 @@ final class ChartSvg
      */
     private const int NODE_GAP = 40;
 
-    private const int LANE_GAP = 24;
+    private const int LANE_GAP = 20;
 
     private const int MARGIN = 16;
 
     /**
-     * The space between two arrows' horizontal runs in a layer gap.
+     * The space between two horizontal runs in a gap, and above and below them.
      */
     private const int TRACK = 8;
 
+    private const int GAP_PAD = 12;
+
     /**
-     * An arrowhead's length and half width.
+     * The smallest gap between two layers.
+     */
+    private const int MIN_GAP = 40;
+
+    /**
+     * The width a slot takes on a step's top edge when its arrow has no label, and the space between slots.
+     */
+    private const int MIN_SLOT = 16;
+
+    private const int SLOT_GAP = 8;
+
+    /**
+     * An arrowhead's length; its half width is half that.
      */
     private const int ARROW = 8;
 
@@ -157,115 +177,173 @@ final class ChartSvg
     public static function draw(Flowchart $flowchart): string
     {
         $steps = $flowchart->steps;
-        $edges = self::edges($steps);
-
-        // Size each step and place it in its layer
-        $positions = Checker::positions($steps);
-        $nodes = [];
-        foreach ($steps as $index => $step) {
-            $nodes[] = self::node($step, ! $step->isDecision() && Checker::nextOf($steps, $index, $positions) === Step::END);
+        $count = count($steps);
+        if ($count === 0) {
+            return self::document(2.0 * self::MARGIN, 2.0 * self::MARGIN, '');
         }
 
-        $layers = self::layers(count($steps), $edges);
+        // Find the arrows, each step's layer, and the order of the steps in each layer
+        $edges = self::edges($steps);
+        $layers = self::layers($count, $edges);
         $rows = self::rows($layers, $edges);
+        $last = max($layers);
 
-        // Sort the arrows: straight down to the next layer, or along a lane beside the chart
-        $down = [];
+        // Sort the arrows: straight to the next layer, or by a lane on the right (down the list) or the left (back up it)
+        $kinds = [];
         $right = [];
         $left = [];
-        foreach ($edges as $edge) {
-            if ($edge['to'] > $edge['from'] && $layers[$edge['to']] === $layers[$edge['from']] + 1) {
-                $down[] = $edge;
-            } elseif ($edge['to'] > $edge['from']) {
-                $right[] = $edge;
-            } else {
-                $left[] = $edge;
+        foreach ($edges as $number => $edge) {
+            $kinds[$number] = match (true) {
+                $edge['to'] > $edge['from'] && $layers[$edge['to']] === $layers[$edge['from']] + 1 => 'down',
+                $edge['to'] > $edge['from'] => 'right',
+                default => 'left',
+            };
+            if ($kinds[$number] === 'right') {
+                $right[] = $number;
+            } elseif ($kinds[$number] === 'left') {
+                $left[] = $number;
             }
         }
 
-        // Make room for the lanes on each side
-        $leftLanes = self::lanes($left);
-        $rightLanes = self::lanes($right);
-        $leftWidth = $leftLanes === [] ? 0.0 : max($leftLanes) + self::LANE_GAP;
-        $rightWidth = $rightLanes === [] ? 0.0 : max($rightLanes) + self::LANE_GAP;
+        // Size each step, wide enough for the labels of every arrow into it
+        $incoming = array_fill(0, $count, []);
+        foreach ($edges as $number => $edge) {
+            $incoming[$edge['to']][] = $number;
+        }
 
-        // Place each layer, with room between layers for the arrows that cross the gap and their labels
+        $positions = Checker::positions($steps);
+        $sizes = [];
+        foreach ($steps as $index => $step) {
+            $end = ! $step->isDecision() && Checker::nextOf($steps, $index, $positions) === Step::END;
+            $slots = array_map(static fn (int $number): float => self::slotWidth($edges[$number]['label']), $incoming[$index]);
+            $sizes[] = self::size($step, $end, $slots);
+        }
+
+        // Give each lane its distance from the steps, the shortest arrows nearest
+        $leftLanes = self::lanes($left, $edges, $layers);
+        $rightLanes = self::lanes($right, $edges, $layers);
+        $leftWidth = $leftLanes === [] ? 0.0 : (float) (self::LANE_GAP * (count($leftLanes) + 1));
+        $rightWidth = $rightLanes === [] ? 0.0 : (float) (self::LANE_GAP * (count($rightLanes) + 1));
+
+        // Each horizontal run takes a track in a gap: gap g lies below layer g, and gap -1 above the first layer
+        $runs = array_fill(-1, $last + 2, []);
+        foreach ($edges as $number => $edge) {
+            $runs[$layers[$edge['from']]][] = [$number, 'out'];
+            if ($kinds[$number] !== 'down') {
+                $runs[$layers[$edge['to']] - 1][] = [$number, 'in'];
+            }
+        }
+
+        // Each gap ends in a band for the labels of the arrows into the layer below it
+        $bands = array_fill(-1, $last + 2, 0.0);
+        foreach ($edges as $edge) {
+            $gap = $layers[$edge['to']] - 1;
+            $bands[$gap] = max($bands[$gap], self::labelHeight($edge['label']));
+        }
+
+        // Lay out the gaps and layers from the top, and place each layer's steps across
         $content = 0.0;
         foreach ($rows as $row) {
-            $content = max($content, self::rowWidth($row, $nodes));
+            $content = max($content, self::rowWidth($row, $sizes));
         }
 
-        $top = (float) self::MARGIN;
+        $x = array_fill(0, $count, 0.0);
+        $y = array_fill(0, $count, 0.0);
         $tracks = [];
-        foreach ($rows as $layer => $row) {
-            $height = max(array_map(static fn (int $index): float => $nodes[$index]['h'], $row));
-            $x = self::MARGIN + $leftWidth + ($content - self::rowWidth($row, $nodes)) / 2;
-            foreach ($row as $index) {
-                $nodes[$index]['x'] = $x;
-                $nodes[$index]['y'] = $top + ($height - $nodes[$index]['h']) / 2;
-                $x += $nodes[$index]['w'] + self::NODE_GAP;
+        $bandTops = [];
+        $top = (float) self::MARGIN;
+        for ($gap = -1; $gap <= $last; $gap++) {
+            // The gap: its tracks, then its label band, then room for the arrowheads
+            $used = count($runs[$gap]);
+            foreach ($runs[$gap] as $track => [$number, $end]) {
+                $tracks[$number][$end] = $top + self::GAP_PAD + self::TRACK * $track;
             }
 
-            // The gap below holds one track per arrow into the next layer, then the tallest label
-            $into = array_values(array_filter($down, static fn (array $edge): bool => $layers[$edge['to']] === $layer + 1));
-            $labels = array_map(static fn (array $edge): float => self::labelHeight($edge['label']), $into);
-            $tracks[$layer] = $top + $height + 16;
-            $top += $height + max(48, 16 + self::TRACK * count($into) + 12 + ($labels === [] ? 0 : max($labels)) + 16);
+            $bandTops[$gap] = $top + self::GAP_PAD + self::TRACK * max(0, $used - 1) + self::GAP_PAD;
+            $height = $used === 0 && $bands[$gap] === 0.0 ? 0.0 : $bandTops[$gap] - $top + $bands[$gap] + self::GAP_PAD;
+            if ($gap >= 0 && $gap < $last) {
+                $height = max((float) self::MIN_GAP, $height);
+            }
+
+            $top += $height;
+            if ($gap === $last) {
+                break;
+            }
+
+            // The layer below the gap, its steps centered down and across
+            $row = $rows[$gap + 1];
+            $tallest = max(array_map(static fn (int $index): float => $sizes[$index]['h'], $row));
+            $across = self::MARGIN + $leftWidth + ($content - self::rowWidth($row, $sizes)) / 2;
+            foreach ($row as $index) {
+                $x[$index] = $across;
+                $y[$index] = $top + ($tallest - $sizes[$index]['h']) / 2;
+                $across += $sizes[$index]['w'] + self::NODE_GAP;
+            }
+
+            $top += $tallest;
         }
 
-        // The chart ends below the lowest step
-        $width = self::MARGIN * 2 + $leftWidth + $content + $rightWidth;
-        $height = self::MARGIN * 2 + max([0.0, ...array_map(static fn (array $node): float => $node['y'] + $node['h'] - self::MARGIN, $nodes)]);
+        $width = 2 * self::MARGIN + $leftWidth + $content + $rightWidth;
+        $height = $top + self::MARGIN;
+
+        // Order the slots on each step's top edge by where their arrows come from, left to right
+        $entries = [];
+        foreach ($incoming as $index => $numbers) {
+            $from = [];
+            foreach ($numbers as $number) {
+                $source = $edges[$number]['from'];
+                $from[$number] = match ($kinds[$number]) {
+                    'left' => -1.0e6 - ($leftLanes[$number] ?? 0.0),
+                    'right' => 1.0e6 + ($rightLanes[$number] ?? 0.0),
+                    default => $x[$source] + $sizes[$source]['w'] / 2,
+                };
+            }
+
+            usort($numbers, static fn (int $a, int $b): int => [$from[$a], $a] <=> [$from[$b], $b]);
+            $widths = array_map(static fn (int $number): float => self::slotWidth($edges[$number]['label']), $numbers);
+            $across = $x[$index] + $sizes[$index]['w'] / 2 - (array_sum($widths) + self::SLOT_GAP * (count($widths) - 1)) / 2;
+            foreach ($numbers as $slot => $number) {
+                $entries[$number] = $across + $widths[$slot] / 2;
+                $across += $widths[$slot] + self::SLOT_GAP;
+            }
+        }
 
         // Draw the arrows first, so the steps and labels sit on top of them
-        $parts = [];
-        $labels = [];
-        $entries = self::entries($down);
-        foreach ($down as $number => $edge) {
-            $source = $nodes[$edge['from']];
-            $target = $nodes[$edge['to']];
-            [$slot, $count] = $entries[$number];
-            $sx = $source['x'] + $source['w'] / 2;
-            $sy = $source['y'] + $source['h'];
-            $tx = $target['shape'] === 'decision' ? $target['x'] + $target['w'] / 2 : $target['x'] + $target['w'] * ($slot + 1) / ($count + 1);
-            $ty = $target['y'];
-            $track = $tracks[$layers[$edge['from']]] + self::TRACK * self::trackOf($down, $number, $layers);
-            $parts[] = self::line([[$sx, $sy], [$sx, $track], [$tx, $track], [$tx, $ty - self::ARROW]]);
-            $parts[] = self::arrowhead($tx, $ty, 'down');
-            if ($edge['label'] !== '') {
-                $labels[] = self::label($edge['label'], $tx, ($track + $ty) / 2 + 2, 'middle');
+        $parts = '';
+        $labels = '';
+        foreach ($edges as $number => $edge) {
+            $source = $edge['from'];
+            $target = $edge['to'];
+            $sx = $x[$source] + $sizes[$source]['w'] / 2;
+            $sy = $y[$source] + $sizes[$source]['h'];
+            $tx = $entries[$number] ?? $x[$target] + $sizes[$target]['w'] / 2;
+            $ty = self::entryY($sizes[$target], $x[$target], $y[$target], $tx);
+            $out = $tracks[$number]['out'] ?? $sy;
+            $points = [[$sx, $sy], [$sx, $out]];
+            if ($kinds[$number] !== 'down') {
+                $lane = $kinds[$number] === 'right'
+                    ? self::MARGIN + $leftWidth + $content + ($rightLanes[$number] ?? 0.0)
+                    : self::MARGIN + $leftWidth - ($leftLanes[$number] ?? 0.0);
+                $in = $tracks[$number]['in'] ?? $out;
+                array_push($points, [$lane, $out], [$lane, $in], [$tx, $in]);
+            } else {
+                $points[] = [$tx, $out];
             }
-        }
 
-        foreach ([[$right, $rightLanes, 1], [$left, $leftLanes, -1]] as [$lane, $offsets, $side]) {
-            foreach ($lane as $number => $edge) {
-                $source = $nodes[$edge['from']];
-                $target = $nodes[$edge['to']];
-                $edgeX = static fn (array $node): float => $side === 1 ? $node['x'] + $node['w'] : $node['x'];
-                $laneX = $side === 1
-                    ? self::MARGIN + $leftWidth + $content + $offsets[$number]
-                    : self::MARGIN + $leftWidth - $offsets[$number];
-                $sy = $source['y'] + $source['h'] / 2;
-                $ty = $target['y'] + $target['h'] / 2;
-                $tx = $edgeX($target);
-                $parts[] = self::line([[$edgeX($source), $sy], [$laneX, $sy], [$laneX, $ty], [$tx + $side * self::ARROW, $ty]]);
-                $parts[] = self::arrowhead($tx, $ty, $side === 1 ? 'left' : 'right');
-                if ($edge['label'] !== '') {
-                    $labels[] = self::label($edge['label'], $laneX + $side * 6, ($sy + $ty) / 2, $side === 1 ? 'start' : 'end');
-                }
+            $points[] = [$tx, $ty - self::ARROW];
+            $parts .= self::line($points).self::arrowhead($tx, $ty);
+            if ($edge['label'] !== '') {
+                $band = $layers[$target] - 1;
+                $labels .= self::label($edge['label'], $tx, $bandTops[$band] + $bands[$band] / 2);
             }
         }
 
         // Draw each step, then the labels over the arrows
-        foreach ($nodes as $node) {
-            $parts[] = self::shape($node);
+        foreach ($sizes as $index => $size) {
+            $parts .= self::shape($size, $x[$index], $y[$index]);
         }
 
-        return '<svg xmlns="http://www.w3.org/2000/svg" width="'.self::number($width).'" height="'.self::number($height).'" viewBox="0 0 '.self::number($width).' '.self::number($height).'">'
-            .'<rect width="100%" height="100%" fill="#FFFFFF"/>'
-            .implode('', $parts)
-            .implode('', $labels)
-            .'</svg>';
+        return self::document($width, $height, $parts.$labels);
     }
 
     /**
@@ -368,28 +446,61 @@ final class ChartSvg
     }
 
     /**
-     * A step's shape and size, before it is placed.
+     * A step's shape and size: wide enough for its text and for the slots of the arrows into it.
      *
      * @param  Step  $step  The step.
      * @param  bool  $end  Whether the step ends the flowchart: set to end, or the last step leading to the step below.
-     * @return Node The step's node, at the origin.
+     * @param  list<float>  $slots  The width of each arrow's slot on the step's top edge.
+     * @return Size The step's size.
      */
-    private static function node(Step $step, bool $end): array
+    private static function size(Step $step, bool $end, array $slots): array
     {
-        // A decision is a diamond wide and tall enough that its text box fits inside it
+        $need = array_sum($slots) + self::SLOT_GAP * max(0, count($slots) - 1);
+
+        // A decision is a diamond that holds its text box, and whose slots stay on the middle half of its top edges
         if ($step->isDecision()) {
             $lines = self::lines($step->title, self::DECISION_TEXT, self::TITLE_SIZE);
             [$textWidth, $textHeight] = self::textBox($lines, self::TITLE_SIZE, self::TITLE_LINE);
 
-            return ['x' => 0.0, 'y' => 0.0, 'w' => max(self::MIN_WIDTH, 2 * $textWidth + 24), 'h' => max(72, 2 * $textHeight + 24), 'lines' => $lines, 'shape' => 'decision'];
+            return ['w' => max(self::MIN_WIDTH, 2 * $textWidth + 24, 2 * $need), 'h' => max(72, 2 * $textHeight + 24), 'lines' => $lines, 'shape' => 'decision'];
         }
 
-        // A box, or a stadium whose round ends are kept clear of the text
+        // A box, or a stadium whose round ends are kept clear of the text and the slots
         $lines = self::lines($step->title, self::BOX_TEXT, self::TITLE_SIZE);
         [$textWidth, $textHeight] = self::textBox($lines, self::TITLE_SIZE, self::TITLE_LINE);
         $height = max(self::MIN_HEIGHT, $textHeight + 2 * self::PAD_Y);
+        $ends = $end ? $height : 2.0 * self::SLOT_GAP;
 
-        return ['x' => 0.0, 'y' => 0.0, 'w' => max(self::MIN_WIDTH, $textWidth + 2 * self::PAD_X + ($end ? $height : 0)), 'h' => $height, 'lines' => $lines, 'shape' => $end ? 'end' : 'box'];
+        return ['w' => max(self::MIN_WIDTH, $textWidth + 2 * self::PAD_X + ($end ? $height : 0), $need + $ends), 'h' => $height, 'lines' => $lines, 'shape' => $end ? 'end' : 'box'];
+    }
+
+    /**
+     * Where an arrow arriving straight down at a point across meets a step's outline.
+     *
+     * @param  Size  $size  The step's size.
+     * @param  float  $x  The step's left edge.
+     * @param  float  $y  The step's top edge.
+     * @param  float  $across  The arrow's position across.
+     * @return float The point down.
+     */
+    private static function entryY(array $size, float $x, float $y, float $across): float
+    {
+        if ($size['shape'] !== 'decision') {
+            return $y;
+        }
+
+        return $y + $size['h'] / 2 * abs($across - ($x + $size['w'] / 2)) / ($size['w'] / 2);
+    }
+
+    /**
+     * The width a slot takes on a step's top edge: its label's, or the least a slot takes.
+     *
+     * @param  string  $label  The arrow's label.
+     * @return float The width.
+     */
+    private static function slotWidth(string $label): float
+    {
+        return $label === '' ? (float) self::MIN_SLOT : max((float) self::MIN_SLOT, self::labelWidth($label));
     }
 
     /**
@@ -402,7 +513,7 @@ final class ChartSvg
      */
     private static function textBox(array $lines, int $size, int $lineHeight): array
     {
-        $width = max(array_map(static fn (string $line): float => self::width($line, $size), $lines));
+        $width = max([0.0, ...array_map(static fn (string $line): float => self::width($line, $size), $lines)]);
 
         return [$width, (float) (count($lines) * $lineHeight)];
     }
@@ -410,15 +521,19 @@ final class ChartSvg
     /**
      * Each step's layer: one below the lowest step above it in the list that leads to it.
      *
-     * @param  int  $count  The number of steps.
+     * @param  int  $count  The number of steps, at least one.
      * @param  list<Edge>  $edges  The arrows.
-     * @return list<int> The layer of each step.
+     * @return non-empty-list<int> The layer of each step.
      */
     private static function layers(int $count, array $edges): array
     {
         // Arrows down the list always point to a later step, so list order visits every source first
-        $layers = array_fill(0, $count, 0);
-        foreach (range(0, max(0, $count - 1)) as $index) {
+        $layers = [0];
+        for ($index = 1; $index < $count; $index++) {
+            $layers[] = 0;
+        }
+
+        for ($index = 0; $index < $count; $index++) {
             foreach ($edges as $edge) {
                 if ($edge['from'] === $index && $edge['to'] > $index) {
                     $layers[$edge['to']] = max($layers[$edge['to']], $layers[$index] + 1);
@@ -426,15 +541,15 @@ final class ChartSvg
             }
         }
 
-        return $count === 0 ? [] : $layers;
+        return $layers;
     }
 
     /**
      * The steps in each layer, left to right: under the steps that lead to them, then in list order.
      *
-     * @param  list<int>  $layers  Each step's layer.
+     * @param  non-empty-list<int>  $layers  Each step's layer.
      * @param  list<Edge>  $edges  The arrows.
-     * @return array<int, list<int>> Step indexes by layer, from the top.
+     * @return array<int, non-empty-list<int>> Step indexes by layer, from the top.
      */
     private static function rows(array $layers, array $edges): array
     {
@@ -475,73 +590,32 @@ final class ChartSvg
      * A layer's width: its steps and the gaps between them.
      *
      * @param  list<int>  $row  The layer's step indexes.
-     * @param  list<Node>  $nodes  The nodes.
+     * @param  list<Size>  $sizes  The steps' sizes.
      * @return float The width.
      */
-    private static function rowWidth(array $row, array $nodes): float
+    private static function rowWidth(array $row, array $sizes): float
     {
-        return array_sum(array_map(static fn (int $index): float => $nodes[$index]['w'], $row)) + self::NODE_GAP * (count($row) - 1);
+        return array_sum(array_map(static fn (int $index): float => $sizes[$index]['w'], $row)) + self::NODE_GAP * (count($row) - 1);
     }
 
     /**
-     * Each side lane's distance from the chart, leaving room for the label of the lane before it.
+     * Each side lane's distance from the steps, the lane of the arrow spanning the fewest layers nearest.
      *
-     * @param  list<Edge>  $edges  The arrows in the lanes, nearest first.
-     * @return list<float> Each lane's distance from the edge of the steps.
+     * @param  list<int>  $numbers  The arrows in the lanes on one side.
+     * @param  list<Edge>  $edges  The arrows.
+     * @param  non-empty-list<int>  $layers  Each step's layer.
+     * @return array<int, float> Each lane's distance from the steps, by arrow.
      */
-    private static function lanes(array $edges): array
+    private static function lanes(array $numbers, array $edges, array $layers): array
     {
+        $span = static fn (int $number): int => abs($layers[$edges[$number]['to']] - $layers[$edges[$number]['from']]);
+        usort($numbers, static fn (int $a, int $b): int => [$span($a), $a] <=> [$span($b), $b]);
         $offsets = [];
-        $offset = 0.0;
-        foreach ($edges as $edge) {
-            $offset += self::LANE_GAP;
-            $offsets[] = $offset;
-            if ($edge['label'] !== '') {
-                $offset += 6 + self::labelWidth($edge['label']);
-            }
+        foreach ($numbers as $lane => $number) {
+            $offsets[$number] = (float) (self::LANE_GAP * ($lane + 1));
         }
 
         return $offsets;
-    }
-
-    /**
-     * Where each arrow down enters its step: its slot and the number of arrows into that step.
-     *
-     * @param  list<Edge>  $down  The arrows down to the next layer.
-     * @return list<array{int, int}> The slot and count, by arrow.
-     */
-    private static function entries(array $down): array
-    {
-        $counts = array_count_values(array_column($down, 'to'));
-        $seen = [];
-        $entries = [];
-        foreach ($down as $edge) {
-            $slot = $seen[$edge['to']] ?? 0;
-            $seen[$edge['to']] = $slot + 1;
-            $entries[] = [$slot, $counts[$edge['to']]];
-        }
-
-        return $entries;
-    }
-
-    /**
-     * An arrow's track in its layer gap: how many arrows from the same layer come before it.
-     *
-     * @param  list<Edge>  $down  The arrows down to the next layer.
-     * @param  int  $number  The arrow's position in that list.
-     * @param  list<int>  $layers  Each step's layer.
-     * @return int The track, from 0.
-     */
-    private static function trackOf(array $down, int $number, array $layers): int
-    {
-        $track = 0;
-        foreach (array_slice($down, 0, $number) as $edge) {
-            if ($layers[$edge['from']] === $layers[$down[$number]['from']]) {
-                $track++;
-            }
-        }
-
-        return $track;
     }
 
     /**
@@ -567,59 +641,72 @@ final class ChartSvg
     }
 
     /**
-     * A step's shape and its title.
+     * The SVG document around its drawing, on a white ground.
      *
-     * @param  Node  $node  The placed node.
+     * @param  float  $width  The width.
+     * @param  float  $height  The height.
+     * @param  string  $drawing  The shapes, lines and text.
      * @return string The SVG.
      */
-    private static function shape(array $node): string
+    private static function document(float $width, float $height, string $drawing): string
     {
-        [$x, $y, $w, $h] = [$node['x'], $node['y'], $node['w'], $node['h']];
-        $stroke = ' fill="'.self::FILL.'" stroke="'.self::BORDER.'" stroke-width="2"';
-        $outline = match ($node['shape']) {
-            'decision' => '<polygon points="'.self::points([[$x + $w / 2, $y], [$x + $w, $y + $h / 2], [$x + $w / 2, $y + $h], [$x, $y + $h / 2]]).'"'.$stroke.'/>',
-            'end' => '<rect x="'.self::number($x).'" y="'.self::number($y).'" width="'.self::number($w).'" height="'.self::number($h).'" rx="'.self::number($h / 2).'"'.$stroke.'/>',
-            default => '<rect x="'.self::number($x).'" y="'.self::number($y).'" width="'.self::number($w).'" height="'.self::number($h).'" rx="10"'.$stroke.'/>',
-        };
+        $w = self::number($width);
+        $h = self::number($height);
 
-        return '<g class="step">'.$outline.self::text($node['lines'], $x + $w / 2, $y + $h / 2, self::TITLE_SIZE, self::TITLE_LINE, 'middle').'</g>';
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="'.$w.'" height="'.$h.'" viewBox="0 0 '.$w.' '.$h.'">'
+            .'<rect width="100%" height="100%" fill="#FFFFFF"/>'.$drawing.'</svg>';
     }
 
     /**
-     * A choice label on a white ground, so the arrow under it does not run through the text.
+     * A step's shape and its title.
      *
-     * @param  string  $label  The label.
-     * @param  float  $x  Where the label is anchored across.
-     * @param  float  $y  The label's middle, down.
-     * @param  string  $anchor  `start`, `middle` or `end`.
+     * @param  Size  $size  The step's size.
+     * @param  float  $x  The step's left edge.
+     * @param  float  $y  The step's top edge.
      * @return string The SVG.
      */
-    private static function label(string $label, float $x, float $y, string $anchor): string
+    private static function shape(array $size, float $x, float $y): string
+    {
+        [$w, $h] = [$size['w'], $size['h']];
+        $stroke = ' fill="'.self::FILL.'" stroke="'.self::BORDER.'" stroke-width="2"';
+        $box = '<rect x="'.self::number($x).'" y="'.self::number($y).'" width="'.self::number($w).'" height="'.self::number($h).'" rx="';
+        $outline = match ($size['shape']) {
+            'decision' => '<polygon points="'.self::points([[$x + $w / 2, $y], [$x + $w, $y + $h / 2], [$x + $w / 2, $y + $h], [$x, $y + $h / 2]]).'"'.$stroke.'/>',
+            'end' => $box.self::number($h / 2).'"'.$stroke.'/>',
+            default => $box.'10"'.$stroke.'/>',
+        };
+
+        return '<g class="step">'.$outline.self::text($size['lines'], $x + $w / 2, $y + $h / 2, self::TITLE_SIZE, self::TITLE_LINE).'</g>';
+    }
+
+    /**
+     * A choice label centered on a point, on a white ground, so the arrow under it does not run through the text.
+     *
+     * @param  string  $label  The label.
+     * @param  float  $x  The label's middle, across.
+     * @param  float  $y  The label's middle, down.
+     * @return string The SVG.
+     */
+    private static function label(string $label, float $x, float $y): string
     {
         $lines = self::lines($label, self::LABEL_TEXT, self::LABEL_SIZE);
         [$width, $height] = self::textBox($lines, self::LABEL_SIZE, self::LABEL_LINE);
-        $left = match ($anchor) {
-            'start' => $x,
-            'end' => $x - $width,
-            default => $x - $width / 2,
-        };
 
-        return '<g class="label"><rect x="'.self::number($left - 3).'" y="'.self::number($y - $height / 2 - 3).'" width="'.self::number($width + 6).'" height="'.self::number($height + 6).'" fill="#FFFFFF"/>'
-            .self::text($lines, $x, $y, self::LABEL_SIZE, self::LABEL_LINE, $anchor).'</g>';
+        return '<g class="label"><rect x="'.self::number($x - $width / 2 - 3).'" y="'.self::number($y - $height / 2 - 3).'" width="'.self::number($width + 6).'" height="'.self::number($height + 6).'" fill="#FFFFFF"/>'
+            .self::text($lines, $x, $y, self::LABEL_SIZE, self::LABEL_LINE).'</g>';
     }
 
     /**
-     * Lines of text centered down on a point.
+     * Lines of text centered on a point.
      *
      * @param  list<string>  $lines  The lines.
-     * @param  float  $x  Where the text is anchored across.
+     * @param  float  $x  The text's middle, across.
      * @param  float  $y  The text's middle, down.
      * @param  int  $size  The font size, in pixels.
      * @param  int  $lineHeight  The line height, in pixels.
-     * @param  string  $anchor  `start`, `middle` or `end`.
      * @return string The SVG.
      */
-    private static function text(array $lines, float $x, float $y, int $size, int $lineHeight, string $anchor): string
+    private static function text(array $lines, float $x, float $y, int $size, int $lineHeight): string
     {
         $first = $y - count($lines) * $lineHeight / 2 + ($lineHeight + $size * 0.7) / 2;
         $spans = '';
@@ -632,7 +719,7 @@ final class ChartSvg
             $spans .= '<tspan x="'.self::number($x).'" y="'.self::number($first + $number * $lineHeight).'">'.self::escape($line).'</tspan>';
         }
 
-        return '<text font-family="'.self::FONT.'" font-size="'.$size.'" fill="'.self::TEXT.'" text-anchor="'.$anchor.'">'.$spans.'</text>';
+        return '<text font-family="'.self::FONT.'" font-size="'.$size.'" fill="'.self::TEXT.'" text-anchor="middle">'.$spans.'</text>';
     }
 
     /**
@@ -647,24 +734,17 @@ final class ChartSvg
     }
 
     /**
-     * An arrowhead with its tip on a point.
+     * An arrowhead pointing down, with its tip on a point.
      *
      * @param  float  $x  The tip, across.
      * @param  float  $y  The tip, down.
-     * @param  string  $direction  `down`, `left` or `right`.
      * @return string The SVG.
      */
-    private static function arrowhead(float $x, float $y, string $direction): string
+    private static function arrowhead(float $x, float $y): string
     {
-        $a = self::ARROW;
-        $half = $a / 2;
-        $points = match ($direction) {
-            'down' => [[$x, $y], [$x - $half, $y - $a], [$x + $half, $y - $a]],
-            'left' => [[$x, $y], [$x + $a, $y - $half], [$x + $a, $y + $half]],
-            default => [[$x, $y], [$x - $a, $y - $half], [$x - $a, $y + $half]],
-        };
+        $half = self::ARROW / 2;
 
-        return '<polygon points="'.self::points($points).'" fill="'.self::CONNECTOR.'"/>';
+        return '<polygon points="'.self::points([[$x, $y], [$x - $half, $y - self::ARROW], [$x + $half, $y - self::ARROW]]).'" fill="'.self::CONNECTOR.'"/>';
     }
 
     /**

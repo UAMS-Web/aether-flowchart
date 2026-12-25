@@ -93,14 +93,22 @@ it('builds the input from each step and choice with the information separators',
         ->and(Fingerprint::of($steps))->toBe(hash('sha256', Fingerprint::input($steps)));
 });
 
-it('reads stored values as the WordPress block does', function (mixed $steps, string $input): void {
+it('gives different fingerprints to keyed step arrays that draw different charts', function (): void {
+    // The sanitizer reads a keyed array in order, so its steps are drawn and must be hashed
+    expect(Fingerprint::of(['x' => ['id' => 'a', 'title' => 'Call the clinic']]))
+        ->not->toBe(Fingerprint::of(['x' => ['id' => 'a', 'title' => 'Go to the emergency room']]))
+        ->and(Fingerprint::of([['id' => 'a', 'choices' => ['k' => ['label' => 'Yes', 'target' => 'b']]]]))
+        ->not->toBe(Fingerprint::of([['id' => 'a', 'choices' => ['k' => ['label' => 'Yes', 'target' => 'c']]]]));
+});
+
+it('reads stored values as the WordPress block does, and keyed arrays as the sanitizer does', function (mixed $steps, string $input): void {
     expect(Fingerprint::input($steps))->toBe($input);
 })->with([
-    'not a list' => [['a' => ['id' => 'x']], "1\u{1C}"],
+    'a keyed array of steps, read in order as the sanitizer reads it' => [['x' => ['id' => 'a'], 'y' => ['id' => 'b']], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1E}b\u{1F}\u{1F}\u{1F}"],
     'a string' => ['steps', "1\u{1C}"],
     'a step that is a list' => [[['x', 'y']], "1\u{1C}\u{1F}\u{1F}\u{1F}"],
     'values that are not strings' => [[['id' => 7, 'title' => null, 'type' => true, 'next' => ['end'], 'choices' => [['label' => 1, 'target' => false]]]], "1\u{1C}\u{1F}\u{1F}\u{1F}\u{1D}\u{1F}"],
-    'choices that are not a list' => [[['id' => 'a', 'choices' => ['one' => ['label' => 'Yes', 'target' => 'b']]]], "1\u{1C}a\u{1F}\u{1F}\u{1F}"],
+    'keyed choices, read in order' => [[['id' => 'a', 'choices' => ['one' => ['label' => 'Yes', 'target' => 'b']]]], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1D}Yes\u{1F}b"],
     'a choice that is a list' => [[['id' => 'a', 'choices' => [['Yes', 'b']]]], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1D}\u{1F}"],
     'no steps' => [[], "1\u{1C}"],
 ]);
