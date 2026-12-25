@@ -26,7 +26,7 @@ if ($out === '' || ! is_dir($out)) {
 
 // Every fixture a page would draw
 $charts = [];
-foreach (glob(dirname(__DIR__).'/Fixtures/flowcharts/*.json') ?: [] as $file) {
+foreach (glob(__DIR__.'/../Fixtures/flowcharts/*.json') ?: [] as $file) {
     $flowchart = Sanitizer::sanitize((array) json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR))['flowchart'];
     if (Checker::check($flowchart) === []) {
         $charts[basename($file, '.json')] = $flowchart;

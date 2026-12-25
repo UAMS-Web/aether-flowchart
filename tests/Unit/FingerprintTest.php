@@ -18,11 +18,11 @@ use UAMSWeb\Aether\Flowchart\Fingerprint;
  * A fixture's stored steps.
  *
  * @param  string  $name  The fixture's file name without `.json`.
- * @return list<array<string, mixed>> The steps.
+ * @return list<array{id: string, title: string, type: string, next: string, details: string, choices: list<array{label: string, target: string}>}> The steps.
  */
 function fingerprintSteps(string $name): array
 {
-    /** @var list<array<string, mixed>> */
+    /** @var list<array{id: string, title: string, type: string, next: string, details: string, choices: list<array{label: string, target: string}>}> */
     return flowchartFixture($name)['steps'];
 }
 
@@ -71,16 +71,17 @@ it('changes when a title, a type, a next target or a label changes', function (s
     ['label', 'Not yet'],
 ]);
 
-it('does not change when details or the intro change', function (): void {
-    // Change every step's details, and the intro, which the steps do not hold
-    $data = flowchartFixture('referral');
-    $changed = $data;
-    $changed['intro'] = 'A different introduction.';
-    foreach (array_keys($changed['steps']) as $index) {
-        $changed['steps'][$index]['details'] = 'Different details for this step.';
-    }
+it('does not change when details change', function (): void {
+    // Change every step's details; the intro is not part of the steps, so it never reaches the fingerprint
+    $steps = fingerprintSteps('referral');
+    $changed = array_map(static function (array $step): array {
+        $step['details'] = 'Different details for this step.';
 
-    expect(Fingerprint::of($changed['steps']))->toBe(Fingerprint::of($data['steps']));
+        return $step;
+    }, $steps);
+
+    expect($changed)->not->toBe($steps)
+        ->and(Fingerprint::of($changed))->toBe(Fingerprint::of($steps));
 });
 
 it('builds the input from each step and choice with the information separators', function (): void {

@@ -325,7 +325,9 @@ final class ChartSvg
                     ? self::MARGIN + $leftWidth + $content + ($rightLanes[$number] ?? 0.0)
                     : self::MARGIN + $leftWidth - ($leftLanes[$number] ?? 0.0);
                 $in = $tracks[$number]['in'] ?? $out;
-                array_push($points, [$lane, $out], [$lane, $in], [$tx, $in]);
+                $points[] = [$lane, $out];
+                $points[] = [$lane, $in];
+                $points[] = [$tx, $in];
             } else {
                 $points[] = [$tx, $out];
             }
@@ -541,7 +543,7 @@ final class ChartSvg
             }
         }
 
-        return $layers;
+        return array_values($layers);
     }
 
     /**

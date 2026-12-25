@@ -8,6 +8,7 @@ use UAMSWeb\Aether\Flowchart\ChartSvg;
 use UAMSWeb\Aether\Flowchart\Checker;
 use UAMSWeb\Aether\Flowchart\Fingerprint;
 use UAMSWeb\Aether\Flowchart\Model\Flowchart;
+use UAMSWeb\Aether\Flowchart\Model\Step;
 use UAMSWeb\Aether\Flowchart\Sanitizer;
 
 /**
@@ -56,7 +57,10 @@ function chartTexts(DOMDocument $document, string $class): array
 {
     $texts = [];
     foreach (new DOMXPath($document)->query('//*[local-name()="g"][@class="'.$class.'"]/*[local-name()="text"]') ?: [] as $text) {
-        assert($text instanceof DOMElement);
+        if (! $text instanceof DOMElement) {
+            continue;
+        }
+
         $texts[] = (string) preg_replace('/\s+/u', '', $text->textContent);
     }
 
@@ -66,7 +70,7 @@ function chartTexts(DOMDocument $document, string $class): array
 /**
  * A flowchart made of steps, under a heading and with no intro.
  *
- * @param  list<array<string, mixed>>  $steps  The stored steps.
+ * @param  array<array-key, mixed>  $steps  The stored steps, as the field would hold them.
  * @return Flowchart The flowchart.
  */
 function chartOf(array $steps): Flowchart
@@ -98,7 +102,10 @@ function chartLayoutProblems(string $svg): array
     $document = chartDocument($svg);
     $xpath = new DOMXPath($document);
     $root = $document->documentElement;
-    assert($root instanceof DOMElement);
+    if (! $root instanceof DOMElement) {
+        return ['the chart has no root element'];
+    }
+
     $width = (float) $root->getAttribute('width');
     $height = (float) $root->getAttribute('height');
     $points = static fn (string $list): array => array_map(static fn (string $point): array => array_map(floatval(...), explode(',', $point)), explode(' ', $list));
@@ -106,17 +113,27 @@ function chartLayoutProblems(string $svg): array
     // Read each label's ground and each step's outline
     $labels = [];
     foreach ($xpath->query('//*[local-name()="g"][@class="label"]/*[1]') ?: [] as $rect) {
-        assert($rect instanceof DOMElement);
+        if (! $rect instanceof DOMElement) {
+            continue;
+        }
+
         $labels[] = [(float) $rect->getAttribute('x'), (float) $rect->getAttribute('y'), (float) $rect->getAttribute('width'), (float) $rect->getAttribute('height')];
     }
 
     $steps = [];
     foreach ($xpath->query('//*[local-name()="g"][@class="step"]/*[1]') ?: [] as $shape) {
-        assert($shape instanceof DOMElement);
+        if (! $shape instanceof DOMElement) {
+            continue;
+        }
+
         if ($shape->localName === 'polygon') {
             $corners = $points($shape->getAttribute('points'));
             $xs = array_column($corners, 0);
             $ys = array_column($corners, 1);
+            if ($ys === []) {
+                continue;
+            }
+
             $steps[] = [true, min($xs), min($ys), max($xs) - min($xs), max($ys) - min($ys)];
         } else {
             $steps[] = [false, (float) $shape->getAttribute('x'), (float) $shape->getAttribute('y'), (float) $shape->getAttribute('width'), (float) $shape->getAttribute('height')];
@@ -154,7 +171,10 @@ function chartLayoutProblems(string $svg): array
 
     // Walk each line in small steps, and note any line drawn along a single row
     foreach ($xpath->query('//*[local-name()="polyline"]') ?: [] as $number => $line) {
-        assert($line instanceof DOMElement);
+        if (! $line instanceof DOMElement) {
+            continue;
+        }
+
         $path = $points($line->getAttribute('points'));
         if (count(array_unique(array_column($path, 1))) === 1) {
             $problems[] = "line $number runs along one row";
@@ -199,7 +219,7 @@ it('draws each valid fixture as an SVG that parses, with every title and label a
         ->and($document->documentElement?->namespaceURI)->toBe('http://www.w3.org/2000/svg');
 
     // Expect one text per step and per choice label, holding exactly that title or label
-    $titles = array_map(static fn ($step): string => (string) preg_replace('/\s+/u', '', $step->title), $flowchart->steps);
+    $titles = array_map(static fn (Step $step): string => (string) preg_replace('/\s+/u', '', $step->title), $flowchart->steps);
     $labels = [];
     foreach ($flowchart->steps as $step) {
         foreach ($step->choices as $choice) {
@@ -223,9 +243,9 @@ it('holds no script, foreignObject, event attribute or external reference', func
     $attributes = [];
     $values = [];
     foreach ($document->getElementsByTagName('*') as $element) {
-        $elements[] = strtolower($element->localName);
+        $elements[] = strtolower((string) $element->localName);
         foreach ($element->attributes ?? [] as $attribute) {
-            $attributes[] = strtolower($attribute->localName);
+            $attributes[] = strtolower((string) $attribute->localName);
             $values[] = $attribute->value;
         }
     }
@@ -270,7 +290,10 @@ it('draws a decision as a diamond, an end as a stadium and any other step as a r
 
     $shapes = [];
     foreach (new DOMXPath($document)->query('//*[local-name()="g"][@class="step"]/*[1]') ?: [] as $shape) {
-        assert($shape instanceof DOMElement);
+        if (! $shape instanceof DOMElement) {
+            continue;
+        }
+
         $round = $shape->getAttribute('rx');
         $half = (float) $shape->getAttribute('height') / 2;
         $shapes[] = $shape->localName === 'polygon' ? 'diamond' : ((float) $round === $half ? 'stadium' : 'box '.$round);
@@ -297,7 +320,10 @@ it('runs an arrow back up the list in a lane left of the steps, and a long arrow
     $left = INF;
     $right = -INF;
     foreach ($xpath->query('//*[local-name()="g"][@class="step"]/*[1]') ?: [] as $shape) {
-        assert($shape instanceof DOMElement);
+        if (! $shape instanceof DOMElement) {
+            continue;
+        }
+
         $xs = $shape->localName === 'polygon'
             ? array_map(static fn (string $point): float => (float) explode(',', $point)[0], explode(' ', $shape->getAttribute('points')))
             : [(float) $shape->getAttribute('x'), (float) $shape->getAttribute('x') + (float) $shape->getAttribute('width')];
@@ -308,7 +334,10 @@ it('runs an arrow back up the list in a lane left of the steps, and a long arrow
     // The arrows that run outside them
     $outside = [];
     foreach ($xpath->query('//*[local-name()="polyline"]') ?: [] as $line) {
-        assert($line instanceof DOMElement);
+        if (! $line instanceof DOMElement) {
+            continue;
+        }
+
         $xs = array_map(static fn (string $point): float => (float) explode(',', $point)[0], explode(' ', $line->getAttribute('points')));
         if (min($xs) < $left) {
             $outside[] = 'left';
@@ -376,7 +405,7 @@ it('lays out generated charts of up to 20 steps with no label or line out of pla
         foreach (range(1, $count) as $number) {
             $decision = mt_rand(0, 2) === 0;
             $choices = [];
-            foreach ($decision ? range(1, mt_rand(1, 4)) : [] as $choice) {
+            for ($left = $decision ? mt_rand(1, 4) : 0; $left > 0; $left--) {
                 $choices[] = ['label' => substr(str_repeat('Wide label m ', 4), 0, mt_rand(1, 40)), 'target' => 's'.mt_rand(1, $count)];
             }
 
