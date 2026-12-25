@@ -48,6 +48,15 @@ it('states the statamic/cms floor that composer.json requires', function (): voi
     expect(readmeText())->toContain('Statamic '.$floor.' or later');
 });
 
+it('states the uams-web/aether-page-builder floor that composer.json requires', function (): void {
+    // Read the lower bound of the required page builder range
+    $constraint = readmeComposerManifest()['require']['uams-web/aether-page-builder'] ?? '';
+    $floor = preg_match('/^>=\s*(\d+\.\d+)/', $constraint, $match) === 1 ? $match[1] : '';
+
+    expect($floor)->not->toBe('')
+        ->and(readmeText())->toContain('[`uams-web/aether-page-builder`](https://github.com/UAMS-Web/aether-page-builder) '.$floor.' or later');
+});
+
 it('names the license that composer.json declares and links LICENSE', function (): void {
     // Read the declared license
     $license = readmeComposerManifest()['license'] ?? null;

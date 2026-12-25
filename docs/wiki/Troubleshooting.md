@@ -18,7 +18,7 @@ No path from step 1 ends. Make at least one step the last step.
 
 **Cause:** a check failed: a step has no title, a choice has no label or goes nowhere, a step goes to a step that is not in the flowchart (removing a step other steps went to does this), a decision has fewer than two choices, a step cannot be reached from step 1, or no path ends. The notice above the steps lists the same messages before you save.
 
-**Fix:** do what each message says, until the notice reads **No problems found.**, then save. [Reference](Reference.md#checks) lists every check.
+**Fix:** do what each message says, until the notice reads **No problems found.**, then save. [Using the block](Using-the-block.md#fix-what-the-notice-lists) explains every message.
 
 ## The page shows nothing where the block is
 
