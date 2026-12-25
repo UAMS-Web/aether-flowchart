@@ -88,6 +88,8 @@ jobs:
       # Measures every title and label of the chart drawn in PHP against its shape in Chromium,
       # through `npm run test:browser` (`playwright.config.js`, UAMS-Web/aether-flowchart#12).
       browser-tests: true
+      # The browser-tests job runs `npm ci`, which refuses npm below the `engines` floor in package.json.
+      npm-version: ^11.10.0
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
