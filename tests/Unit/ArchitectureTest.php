@@ -69,10 +69,10 @@ function frameworkReferences(string $path): array
     return $found;
 }
 
-// The model, the sanitizer, the checker and the renderer run in a plain unit test, so they reach for no framework class or helper
-it('keeps the model, the sanitizer, the checker and the renderer free of Statamic and Laravel code', function (): void {
-    // Read every file of the model, the sanitizer, the checker and the renderer
-    $files = [...glob(dirname(__DIR__, 2).'/src/Model/*.php') ?: [], dirname(__DIR__, 2).'/src/Sanitizer.php', dirname(__DIR__, 2).'/src/Checker.php', dirname(__DIR__, 2).'/src/Renderer.php'];
+// The model, the sanitizer, the checker, the renderer, the chart and its fingerprint run in a plain unit test, so they reach for no framework class or helper
+it('keeps the model, the sanitizer, the checker, the renderer, the chart and its fingerprint free of Statamic and Laravel code', function (): void {
+    // Read every file of the model, the sanitizer, the checker, the renderer, the chart and its fingerprint
+    $files = [...glob(dirname(__DIR__, 2).'/src/Model/*.php') ?: [], dirname(__DIR__, 2).'/src/Sanitizer.php', dirname(__DIR__, 2).'/src/Checker.php', dirname(__DIR__, 2).'/src/Renderer.php', dirname(__DIR__, 2).'/src/ChartSvg.php', dirname(__DIR__, 2).'/src/Fingerprint.php'];
     $found = [];
     foreach ($files as $file) {
         foreach (frameworkReferences($file) as $reference) {
@@ -80,8 +80,8 @@ it('keeps the model, the sanitizer, the checker and the renderer free of Statami
         }
     }
 
-    // Expect the eight files read, and no framework reference in any of them
-    expect($files)->toHaveCount(8)
+    // Expect the ten files read, and no framework reference in any of them
+    expect($files)->toHaveCount(10)
         ->and($found)->toBe([]);
 });
 
