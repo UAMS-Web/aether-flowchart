@@ -1,9 +1,11 @@
-The names the Flowchart block stores its data under. Saved pages depend on them, so none of them changes without a migration.
+The names the Flowchart block stores its data under, the shape of what it stores, its limits and its checks. Saved pages depend on every handle and key here: once a site has Flowchart blocks, none of them changes without a migration of the saved data.
 
 ## Handles
 
 | Thing | Handle |
 | --- | --- |
+| Composer package | `uams-web/aether-flowchart` |
+| PHP namespace | `UAMSWeb\Aether\Flowchart` |
 | Page builder block | `uamsweb_block_flowchart` |
 | Block fieldset | `aether-flowchart::uamsweb_block_flowchart` |
 | Fieldtype of the steps field | `aether_flowchart` |
@@ -32,12 +34,26 @@ The `steps` value is a list of steps. Each step is stored with exactly these key
 | `next` | For a `next` step: the id of the step that follows, `end`, or empty for the step below (the last step ends). |
 | `choices` | For a decision: two to four choices, each `label` (at most 40 characters on the page) and `target` (a step id). |
 
-Text over a limit is shortened on the page with a warning, and a flowchart over 20 steps or a decision over 4 choices keeps the first ones, also with a warning. The view receives the warnings alongside the steps.
+## Limits
+
+| Limit | Value | Over it |
+| --- | --- | --- |
+| Steps in a flowchart | 20 | The page keeps the first 20, with a warning. |
+| Choices in a decision | 4 | The page keeps the first 4, with a warning. |
+| Characters in a step title | 80 | The page shows the first 80, with a warning. |
+| Characters in a step's details | 300 | The page shows the first 300, with a warning. |
+| Characters in a choice label | 40 | The page shows the first 40, with a warning. |
+| Characters in the intro | 300 | The save is refused. |
+| Size of the chart | 200 KB | The page shows the list without the chart, and logs a warning. |
+| Block width for the chart | 600px | Below it the chart is hidden. |
+
+The editor stops adding steps and choices at their limits, and counts each text field against its limit; text typed past a limit is saved whole and shortened on the page. The view receives the warnings alongside the steps.
 
 ## Checks
 
 A save fails, with one message per problem, when:
 
+- the block heading is empty, or the flowchart has no steps;
 - a step has no title;
 - a choice has no label, or its target names no step in the flowchart;
 - a `next` step names a step that is not in the flowchart, which also catches removing a step other steps point to;
@@ -45,17 +61,11 @@ A save fails, with one message per problem, when:
 - a step cannot be reached from step 1;
 - no path from step 1 ends.
 
+[Using the block](Using-the-block.md#fix-what-the-notice-lists) quotes each message.
+
 ## The step editor
 
-The Control Panel edits the steps as a list of cards with buttons, never a diagram. Each card holds the title, the details, the type and where the step goes; a decision holds two to four choices, each a label and the step it goes to.
-
-- **Where a step goes** is chosen from a menu listing the other steps by their current number and title. A target that names a step is stored as its id, so it follows the step when the step moves; **The step below** goes to whichever step is below.
-- **Add, Remove, Move up and Move down** are buttons, and each names its step to a screen reader ("Move up step 3, 'Ask for a referral'"). After a move, focus stays on the moved step's button; after a remove, it goes to the previous step's title, or to **Add a step**.
-- **Removing a step other steps go to** asks first, naming those steps. A choice that went to it loses its target; a next step that went to it keeps the removed step's id, so it is named as going to a step that is not in the flowchart rather than quietly going to the step below.
-- **The limits** match the page: each text field shows a count against its limit (80, 300 or 40 characters) and says when the page will show only the first ones, **Add a step** stops at 20 steps, and **Add a choice** stops at 4.
-- **A notice above the steps** lists the problems the save would fail with, in the same words as the checks below, and updates as the steps change. Screen readers hear only its first line, the number of problems, so typing does not repeat a message on every key.
-- **Start from a template** offers three sets of example steps on an empty flowchart: **Simple process** (three steps in a row), **Yes or no decision** (a question whose two answers each lead to a last step) and **Referral path** (a question whose "no" answer leads to an extra step and back). Each passes the checks as it is, with new step ids. On a flowchart that has steps, **Replace with a template** opens the same choices, and choosing one asks before it replaces the steps.
-- **A collapsed block** shows the number of steps and the first step's title.
+The Control Panel edits the steps as a list of cards with buttons, never a diagram. [Using the block](Using-the-block.md) describes every field, menu and button, the templates, and each message the notice and the save show.
 
 ## On the page
 
