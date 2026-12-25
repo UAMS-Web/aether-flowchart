@@ -789,10 +789,10 @@ final class ChartSvg
      */
     private static function escape(string $text): string
     {
+        $clean = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $text);
+
         // preg_replace returns null only for text that is not UTF-8, and lines() never returns such text
         // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $clean = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $text) ?? '';
-
-        return htmlspecialchars($clean, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars($clean ?? '', ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 }
