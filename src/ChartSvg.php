@@ -375,6 +375,8 @@ final class ChartSvg
             $pieces = [];
             $piece = '';
             foreach (mb_str_split($word) as $letter) {
+                // A width is a sum over the letters, so their order cannot change it
+                // @pest-mutate-ignore: ConcatSwitchSides
                 if ($piece !== '' && self::width($piece.$letter, $size) > $max) {
                     $pieces[] = $piece;
                     $piece = '';
