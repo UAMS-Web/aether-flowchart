@@ -48,6 +48,14 @@ The steps print as a plain numbered list, and the browser cannot load `/vendor/a
 
 **Fix:** run `php artisan vendor:publish --tag=aether-flowchart --force` on the host.
 
+## The chart does not show above the steps
+
+The numbered steps print, and no chart sits above them.
+
+**Cause:** the chart is hidden on a block narrower than 600px and in forced colors mode, where the steps alone are easier to read. Otherwise it was left out: the log holds the warning "The flowchart chart could not be drawn" or "The flowchart chart is too large to send", with the chart's cache key.
+
+**Fix:** widen the window, or view the page without forced colors. A chart too large to send stays out until a step changes; for a chart that could not be drawn, [report a problem](https://github.com/UAMS-Web/aether-flowchart/issues) with the warning's text.
+
 ## Fixed
 
 Problems fixed in a release stay here, with the release that fixed them, instead of being deleted.
