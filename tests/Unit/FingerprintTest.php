@@ -108,6 +108,8 @@ it('reads stored values as the WordPress block does, and keyed arrays as the san
     'a keyed array of steps, read in order as the sanitizer reads it' => [['x' => ['id' => 'a'], 'y' => ['id' => 'b']], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1E}b\u{1F}\u{1F}\u{1F}"],
     'a string' => ['steps', "1\u{1C}"],
     'a step that is a list' => [[['x', 'y']], "1\u{1C}\u{1F}\u{1F}\u{1F}"],
+    'a step that is not an array' => [['a step', 7], "1\u{1C}\u{1F}\u{1F}\u{1F}\u{1E}\u{1F}\u{1F}\u{1F}"],
+    'a choice that is not an array' => [[['id' => 'a', 'choices' => ['Yes']]], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1D}\u{1F}"],
     'values that are not strings' => [[['id' => 7, 'title' => null, 'type' => true, 'next' => ['end'], 'choices' => [['label' => 1, 'target' => false]]]], "1\u{1C}\u{1F}\u{1F}\u{1F}\u{1D}\u{1F}"],
     'keyed choices, read in order' => [[['id' => 'a', 'choices' => ['one' => ['label' => 'Yes', 'target' => 'b']]]], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1D}Yes\u{1F}b"],
     'a choice that is a list' => [[['id' => 'a', 'choices' => [['Yes', 'b']]]], "1\u{1C}a\u{1F}\u{1F}\u{1F}\u{1D}\u{1F}"],

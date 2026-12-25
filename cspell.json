@@ -43,6 +43,9 @@
         "dist/**",
         // The built Control Panel assets: minified output of resources/js, which is checked itself.
         "resources/dist/**",
+        // The drawings the chart tests compare byte for byte: output of src/ChartSvg.php, whose text
+        // comes from tests/Fixtures/flowcharts, which is checked itself.
+        "tests/Fixtures/charts/**",
         "storage/**",
         "bootstrap/cache/**",
         "**/*.lock",

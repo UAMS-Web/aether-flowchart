@@ -78,11 +78,11 @@ final class Fingerprint
      * the same fingerprint in both, and a keyed array still draws a chart.
      *
      * @param  mixed  $value  The value.
-     * @return list<mixed> The items.
+     * @return array<array-key, mixed> The items, read in order; their keys are never read.
      */
     private static function items(mixed $value): array
     {
-        return is_array($value) ? array_values($value) : [];
+        return is_array($value) ? $value : [];
     }
 
     /**

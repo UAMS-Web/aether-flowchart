@@ -396,9 +396,52 @@ it('lays out the shapes that broke an earlier layout', function (array $steps): 
 ]);
 
 it('lays out generated charts of up to 20 steps with no label or line out of place', function (): void {
-    // A fixed seed, so a failure names a chart that can be drawn again
-    mt_srand(12);
     $problems = [];
+    foreach (chartGeneratedSteps() as $chart => $steps) {
+        foreach (chartLayoutProblems(ChartSvg::draw(chartOf($steps))) as $problem) {
+            $problems[] = "chart $chart: $problem";
+        }
+    }
+
+    expect($problems)->toBe([]);
+});
+
+it('keeps a 20-step chart with 80-character titles and 40-character labels under 200 KB', function (): void {
+    $flowchart = chartOf(chartStressSteps());
+    $svg = ChartSvg::draw($flowchart);
+
+    expect($flowchart->steps)->toHaveCount(20)
+        ->and(mb_strlen($flowchart->steps[0]->title))->toBe(80)
+        ->and(Checker::check($flowchart))->toBe([])
+        ->and(strlen($svg))->toBeLessThan(200 * 1024)
+        ->and(chartTexts(chartDocument($svg), 'label'))->toHaveCount(36);
+});
+
+it('draws each valid fixture exactly as the reviewed drawing in tests/Fixtures/charts', function (string $name): void {
+    // Each file was checked by eye and in Chromium by the browser check; a change to the layout changes it
+    expect(ChartSvg::draw(chartFlowchart($name)))->toBe(file_get_contents(dirname(__DIR__).'/Fixtures/charts/'.$name.'.svg'));
+})->with(chartValidFixtures());
+
+it('draws the generated and 20-step charts exactly as when they were reviewed', function (): void {
+    // One hash over every drawing, so a change to any coordinate, size or path of any of them changes it
+    $svgs = array_map(static fn (array $steps): string => ChartSvg::draw(chartOf($steps)), [...chartGeneratedSteps(), chartStressSteps()]);
+
+    expect($svgs)->toHaveCount(61)
+        ->and(hash('sha256', implode("\n", $svgs)))->toBe('0690851b2d1218c2901289ee33c2b7baf364dc6aacb8935297df0f2c8d74acf8');
+});
+
+/**
+ * Sixty generated step lists of 1 to 20 steps, the same every run.
+ *
+ * Titles, labels, decisions and targets are random, from a fixed seed, so a
+ * failure names a chart that can be drawn again. The seed is reset after.
+ *
+ * @return list<list<array<string, mixed>>> The step lists.
+ */
+function chartGeneratedSteps(): array
+{
+    mt_srand(12);
+    $charts = [];
     foreach (range(1, 60) as $chart) {
         $count = mt_rand(1, 20);
         $steps = [];
@@ -421,17 +464,22 @@ it('lays out generated charts of up to 20 steps with no label or line out of pla
             ];
         }
 
-        foreach (chartLayoutProblems(ChartSvg::draw(chartOf($steps))) as $problem) {
-            $problems[] = "chart $chart: $problem";
-        }
+        $charts[] = $steps;
     }
 
     mt_srand();
-    expect($problems)->toBe([]);
-});
 
-it('keeps a 20-step chart with 80-character titles and 40-character labels under 200 KB', function (): void {
-    // Twenty steps: every other one a decision with four choices, one of them looping back to the start
+    return $charts;
+}
+
+/**
+ * Twenty steps of 80-character titles: every other one a decision with four
+ * 40-character choices, one of them looping back to the start.
+ *
+ * @return list<array<string, mixed>> The steps.
+ */
+function chartStressSteps(): array
+{
     $title = str_repeat('Wide W', 13).'WW';
     $steps = [];
     foreach (range(1, 20) as $number) {
@@ -450,15 +498,8 @@ it('keeps a 20-step chart with 80-character titles and 40-character labels under
         ];
     }
 
-    $flowchart = chartOf($steps);
-    $svg = ChartSvg::draw($flowchart);
-
-    expect(mb_strlen($title))->toBe(80)
-        ->and($flowchart->steps)->toHaveCount(20)
-        ->and(Checker::check($flowchart))->toBe([])
-        ->and(strlen($svg))->toBeLessThan(200 * 1024)
-        ->and(chartTexts(chartDocument($svg), 'label'))->toHaveCount(36);
-});
+    return $steps;
+}
 
 it('draws the same SVG every time for the same steps', function (): void {
     expect(ChartSvg::draw(chartFlowchart('limits')))->toBe(ChartSvg::draw(chartFlowchart('limits')));
@@ -477,7 +518,9 @@ it('changes the cache key, and not the fingerprint, when the layout version is r
     $fingerprint = Fingerprint::of(flowchartFixture('referral')['steps']);
 
     expect($fingerprint)->toBe('9582b42a91f651d38a2c2d76bf73a4cacc435f190fa37084e444bd7122669033')
-        ->and(ChartSvg::cacheKey($fingerprint))->toBe('aether-flowchart:chart:v'.ChartSvg::LAYOUT_VERSION.':'.$fingerprint)
+        // The drawings in tests/Fixtures/charts are layout version 1: a change that redraws them raises it
+        ->and(ChartSvg::LAYOUT_VERSION)->toBe(1)
+        ->and(ChartSvg::cacheKey($fingerprint))->toBe('aether-flowchart:chart:v1:'.$fingerprint)
         ->and(ChartSvg::cacheKey($fingerprint, ChartSvg::LAYOUT_VERSION + 1))->toBe('aether-flowchart:chart:v'.(ChartSvg::LAYOUT_VERSION + 1).':'.$fingerprint)
         ->and(ChartSvg::cacheKey($fingerprint, ChartSvg::LAYOUT_VERSION + 1))->not->toBe(ChartSvg::cacheKey($fingerprint));
 });
