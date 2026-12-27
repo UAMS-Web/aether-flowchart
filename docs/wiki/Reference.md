@@ -1,5 +1,7 @@
 The names the Flowchart block stores its data under, the shape of what it stores, its limits and its checks. Saved pages depend on every handle and key here: once a site has Flowchart blocks, none of them changes without a migration of the saved data.
 
+The add-on has no settings: `config/aether-flowchart.php` returns an empty array, and publishing it with the `aether-flowchart-config` tag only places the file in the host.
+
 ## Handles
 
 | Thing | Handle |
