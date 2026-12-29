@@ -23,7 +23,7 @@ On an empty flowchart, **Start from a template** offers three sets of example st
 - **Yes or no decision**: a question with two answers, each leading to its own last step.
 - **Referral path**: a question whose "no" answer leads to an extra step and back to the main path.
 
-Each passes the checks as it is. On a flowchart that has steps, **Replace with a template** opens the same choices, and choosing one asks "Replace the 3 steps in this flowchart with the “Simple process” template? The steps you have now will be removed." first; **Keep my steps** changes nothing.
+Each passes the checks as it is. On a flowchart that has steps, **Replace with a template** opens the same choices, and choosing one asks "Replace the 3 steps in this flowchart with the “Simple process” template? The steps you have now will be removed." first: **Replace my steps** goes ahead, and **Keep my steps** changes nothing.
 
 ## Write a step
 

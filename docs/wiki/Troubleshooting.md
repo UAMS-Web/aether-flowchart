@@ -2,8 +2,8 @@ One entry per symptom, as you meet it: the message or behavior, its cause, and t
 
 - [The save is refused with a message about a step](#the-save-is-refused-with-a-message-about-a-step)
 - [The page shows nothing where the block is](#the-page-shows-nothing-where-the-block-is)
-- [Adding the block shows "Something went wrong"](#adding-the-block-shows-something-went-wrong)
 - [The steps show without the block's styles](#the-steps-show-without-the-blocks-styles)
+- [The chart does not show above the steps](#the-chart-does-not-show-above-the-steps)
 - [Fixed](#fixed)
 
 ## The save is refused with a message about a step
@@ -28,18 +28,6 @@ The other blocks print, and the Flowchart block prints nothing.
 
 **Fix:** edit the page in the Control Panel: the notice above the steps names each problem. Fix them and save.
 
-## Adding the block shows "Something went wrong"
-
-Choosing **Flowchart** in the page builder's set picker shows "Something went wrong", and no block is added. The log holds:
-
-```text
-local.ERROR: Statamic\Http\Controllers\CP\Fieldtypes\ReplicatorSetController::flattenSets(): Argument #1 ($sets) must be of type array, null given
-```
-
-**Cause:** a page builder defect that affects every block a page builder field offers through its registry, not only this one; it is `UAMS-Web/aether-page-builder#176`.
-
-**Fix:** follow that issue for the page builder release that fixes it. A Flowchart block already on a page edits and saves as usual.
-
 ## The steps show without the block's styles
 
 The steps print as a plain numbered list, and the browser cannot load `/vendor/aether-flowchart/css/flowchart.css`.
@@ -59,3 +47,15 @@ The numbered steps print, and no chart sits above them.
 ## Fixed
 
 Problems fixed in a release stay here, with the release that fixed them, instead of being deleted.
+
+### Adding the block shows "Something went wrong"
+
+With `aether-page-builder` 0.9, choosing **Flowchart** in the page builder's set picker shows "Something went wrong", and no block is added. The log holds:
+
+```text
+local.ERROR: Statamic\Http\Controllers\CP\Fieldtypes\ReplicatorSetController::flattenSets(): Argument #1 ($sets) must be of type array, null given
+```
+
+**Cause:** a page builder defect that affected every block a page builder field offers through its registry, not only this one: [`UAMS-Web/aether-page-builder#176`](https://github.com/UAMS-Web/aether-page-builder/issues/176). `aether-page-builder` 0.10.0 fixes it, and the add-on accepts 0.9 or later.
+
+**Fix:** update `uams-web/aether-page-builder` to 0.10.0 or later. A Flowchart block already on a page edits and saves as usual on either release.
